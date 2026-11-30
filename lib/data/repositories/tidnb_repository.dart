@@ -77,6 +77,14 @@ class TidnbRepository {
     );
   }
 
+  Future<void> incrementCravingCount(String id) async {
+    final db = await _database.database;
+    await db.rawUpdate(
+      'UPDATE urges SET cravings_resisted_count = cravings_resisted_count + 1 WHERE id = ?',
+      [id],
+    );
+  }
+
   Future<void> incrementIgnoredCheckin(String id) async {
     final db = await _database.database;
     await db.rawUpdate(

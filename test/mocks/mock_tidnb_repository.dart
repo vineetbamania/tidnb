@@ -52,6 +52,16 @@ class MockTidnbRepository extends TidnbRepository {
   }
 
   @override
+  Future<void> incrementCravingCount(String id) async {
+    final idx = mockUrges.indexWhere((u) => u.id == id);
+    if (idx != -1) {
+      mockUrges[idx] = mockUrges[idx].copyWith(
+        cravingsResistedCount: mockUrges[idx].cravingsResistedCount + 1,
+      );
+    }
+  }
+
+  @override
   Future<void> incrementIgnoredCheckin(String id) async {
     final idx = mockUrges.indexWhere((u) => u.id == id);
     if (idx != -1) {

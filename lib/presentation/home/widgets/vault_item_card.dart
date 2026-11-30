@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/tidnb_theme.dart';
@@ -5,9 +6,9 @@ import '../../../core/utils/currency_formatter.dart';
 import '../../../domain/models/urge_item.dart';
 import 'verdict_stamp_badge.dart';
 
-/// Surface 1 Middle Element: Clean Cooling-Off Vault item showing ONLY:
-/// 1) Item Name & Price, 2) Countdown Timer, 3) Single Verdict Stamp (§3 Surface 1).
-/// Tapping opens a minimal action bar to Kill the Urge or resolve after lock.
+/// Surface 1 Middle Element: Clean Cooling-Off Vault item showing:
+/// 1) Item Name & Price, 2) Countdown Timer, 3) Single Verdict Stamp,
+/// 4) Tactile Urge Resistance Counter button.
 class VaultItemCard extends StatelessWidget {
   const VaultItemCard({
     super.key,
@@ -15,12 +16,14 @@ class VaultItemCard extends StatelessWidget {
     required this.now,
     required this.onKillUrge,
     required this.onMarkBought,
+    this.onIncrementCraving,
   });
 
   final UrgeItem item;
   final DateTime now;
   final VoidCallback onKillUrge;
   final VoidCallback onMarkBought;
+  final VoidCallback? onIncrementCraving;
 
   String _formatCountdown(Duration remaining) {
     if (remaining == Duration.zero) return 'CLEARED';
@@ -61,6 +64,18 @@ class VaultItemCard extends StatelessWidget {
                     color: TidnbColors.offWhite,
                   ),
                 ),
+                if (item.cravingsResistedCount > 0) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    '⚡ TEMPTATION RESISTED ${item.cravingsResistedCount} TIMES',
+                    style: TidnbTheme.monoStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: TidnbColors.electricLime,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                ],
                 if (item.verdict == VerdictStamp.dustCollector &&
                     item.estimatedCostPerUse != null) ...[
                   const SizedBox(height: 10),
@@ -173,6 +188,39 @@ class VaultItemCard extends StatelessWidget {
                     letterSpacing: 0.8,
                   ),
                 ),
+                if (onIncrementCraving != null) ...[
+                  const SizedBox(height: 6),
+                  InkWell(
+                    key: Key('craving_button_${item.id}'),
+                    onTap: () {
+                      HapticFeedback.lightImpact();
+                      onIncrementCraving!();
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: TidnbColors.amberWarning.withValues(alpha: 0.12),
+                        border: Border.all(
+                          color: TidnbColors.amberWarning,
+                          width: 1.0,
+                        ),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                      child: Text(
+                        '⚡ RESISTED ${item.cravingsResistedCount}x +',
+                        style: TidnbTheme.monoStyle(
+                          fontSize: 9,
+                          fontWeight: FontWeight.w800,
+                          color: TidnbColors.amberWarning,
+                          letterSpacing: 0.6,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ],

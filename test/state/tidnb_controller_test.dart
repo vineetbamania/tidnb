@@ -138,6 +138,34 @@ void main() {
       expect(item.status, UrgeStatus.bought);
     });
 
+    test(
+      'incrementCraving increments cravingsResistedCount on vault item',
+      () async {
+        await controller.initialize();
+        await controller.saveBaseline(
+          monthlyTakeHome: 110000,
+          fixedCommitments: 50000,
+          freeHoursPerWeek: 6,
+        );
+
+        final urge = await controller.logUrge(
+          title: 'Sony A7IV Camera',
+          price: 240000,
+          usageFrequency: UsageFrequency.weekends,
+          paymentMode: PaymentMode.cashUpi,
+          category: UrgeCategory.hobbyRecreational,
+        );
+
+        expect(controller.activeVaults.first.cravingsResistedCount, 0);
+
+        await controller.incrementCraving(urge.id);
+        expect(controller.activeVaults.first.cravingsResistedCount, 1);
+
+        await controller.incrementCraving(urge.id);
+        expect(controller.activeVaults.first.cravingsResistedCount, 2);
+      },
+    );
+
     test('logging clean day records date and updates streak', () async {
       await controller.initialize();
       final now = DateTime(2026, 6, 15);

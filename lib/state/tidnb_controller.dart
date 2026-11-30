@@ -157,6 +157,13 @@ class TidnbController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Increments the urge resistance counter when a craving strikes during cooling-off.
+  Future<void> incrementCraving(String id, {DateTime? now}) async {
+    await _repository.incrementCravingCount(id);
+    await _refreshData(now: now);
+    notifyListeners();
+  }
+
   /// Records a 9:30 PM "Clean Day" check-in to keep the Restraint Streak alive.
   Future<void> logCleanDay({DateTime? now}) async {
     await _repository.recordCleanDay(date: now);

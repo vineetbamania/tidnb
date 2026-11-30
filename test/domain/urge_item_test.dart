@@ -51,8 +51,10 @@ void main() {
       expect(map['category'], item.category.name);
       expect(map['verdict'], item.verdict.name);
       expect(map['status'], item.status.dbValue);
+      expect(map['cravings_resisted_count'], 0);
 
       final restored = UrgeItem.fromMap(map);
+      expect(restored.cravingsResistedCount, 0);
       expect(restored.id, item.id);
       expect(restored.title, item.title);
       expect(restored.price, item.price);
@@ -66,12 +68,15 @@ void main() {
       final updated = item.copyWith(
         status: UrgeStatus.killed,
         ignoredCheckins: 3,
+        cravingsResistedCount: 5,
       );
 
       expect(item.status, UrgeStatus.activeVault);
       expect(item.ignoredCheckins, 0);
+      expect(item.cravingsResistedCount, 0);
       expect(updated.status, UrgeStatus.killed);
       expect(updated.ignoredCheckins, 3);
+      expect(updated.cravingsResistedCount, 5);
       expect(updated.id, item.id);
     });
   });

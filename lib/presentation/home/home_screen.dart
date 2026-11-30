@@ -108,6 +108,8 @@ class HomeScreen extends StatelessWidget {
                             now: now,
                             onKillUrge: () => controller.killUrge(item.id),
                             onMarkBought: () => controller.markBought(item.id),
+                            onIncrementCraving: () =>
+                                controller.incrementCraving(item.id),
                           );
                         },
                       ),

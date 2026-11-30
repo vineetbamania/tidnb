@@ -82,6 +82,7 @@ class UrgeItem {
     this.lateNightDampened = false,
     this.repeatPenaltyApplied = false,
     this.ignoredCheckins = 0,
+    this.cravingsResistedCount = 0,
   });
 
   final String id;
@@ -101,6 +102,7 @@ class UrgeItem {
   final bool lateNightDampened;
   final bool repeatPenaltyApplied;
   final int ignoredCheckins;
+  final int cravingsResistedCount;
 
   bool get isResisted =>
       status == UrgeStatus.killed || status == UrgeStatus.survivedWithoutAction;
@@ -116,6 +118,7 @@ class UrgeItem {
     UrgeStatus? status,
     DateTime? resolvedAt,
     int? ignoredCheckins,
+    int? cravingsResistedCount,
   }) {
     return UrgeItem(
       id: id,
@@ -135,6 +138,8 @@ class UrgeItem {
       lateNightDampened: lateNightDampened,
       repeatPenaltyApplied: repeatPenaltyApplied,
       ignoredCheckins: ignoredCheckins ?? this.ignoredCheckins,
+      cravingsResistedCount:
+          cravingsResistedCount ?? this.cravingsResistedCount,
     );
   }
 
@@ -156,6 +161,7 @@ class UrgeItem {
     'late_night_dampened': lateNightDampened ? 1 : 0,
     'repeat_penalty_applied': repeatPenaltyApplied ? 1 : 0,
     'ignored_checkins': ignoredCheckins,
+    'cravings_resisted_count': cravingsResistedCount,
   };
 
   factory UrgeItem.fromMap(Map<String, Object?> map) {
@@ -181,6 +187,7 @@ class UrgeItem {
       lateNightDampened: (map['late_night_dampened'] as int? ?? 0) == 1,
       repeatPenaltyApplied: (map['repeat_penalty_applied'] as int? ?? 0) == 1,
       ignoredCheckins: map['ignored_checkins'] as int? ?? 0,
+      cravingsResistedCount: map['cravings_resisted_count'] as int? ?? 0,
     );
   }
 }

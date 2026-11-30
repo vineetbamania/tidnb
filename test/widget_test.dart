@@ -65,6 +65,12 @@ void main() {
     expect(find.text('Leica Q3 Camera'), findsOneWidget);
     expect(find.text('ACTIVE COOLING-OFF VAULTS (1)'), findsOneWidget);
 
+    // Test Craving Resistance Counter button
+    expect(find.text('⚡ RESISTED 0x +'), findsOneWidget);
+    await tester.tap(find.text('⚡ RESISTED 0x +'));
+    await tester.pumpAndSettle();
+    expect(find.text('⚡ RESISTED 1x +'), findsOneWidget);
+
     // 4. Surface 2: Vault & Trends Drawer
     await tester.tap(find.byKey(const Key('open_vault_drawer_button')));
     await tester.pumpAndSettle();
