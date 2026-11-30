@@ -60,49 +60,52 @@ void main() {
       expect(result.estimatedCostPerUse, 5000);
     });
 
-    test('flags FANTASY SELF when > 80h work with 2+ prior aspirational urges', () {
-      final prior = [
-        UrgeItem(
-          id: '1',
-          title: 'Designer Jacket',
-          price: 18000,
+    test(
+      'flags FANTASY SELF when > 80h work with 2+ prior aspirational urges',
+      () {
+        final prior = [
+          UrgeItem(
+            id: '1',
+            title: 'Designer Jacket',
+            price: 18000,
+            usageFrequency: UsageFrequency.weekends,
+            paymentMode: PaymentMode.cashUpi,
+            category: UrgeCategory.fashionLifestyle,
+            verdict: VerdictStamp.dustCollector,
+            status: UrgeStatus.killed,
+            createdAt: daytime.subtract(const Duration(days: 10)),
+            unlockAt: daytime,
+          ),
+          UrgeItem(
+            id: '2',
+            title: 'Smart Glasses',
+            price: 35000,
+            usageFrequency: UsageFrequency.rarely,
+            paymentMode: PaymentMode.cashUpi,
+            category: UrgeCategory.gadgetsElectronics,
+            verdict: VerdictStamp.dustCollector,
+            status: UrgeStatus.killed,
+            createdAt: daytime.subtract(const Duration(days: 20)),
+            unlockAt: daytime,
+          ),
+        ];
+
+        // 80 * R_hour = 80 * (110000/176) = 50,000. Price 60,000 > 50,000.
+        final result = engine.evaluate(
+          baseline: baseline,
+          title: 'OLED Monitor',
+          price: 60000,
           usageFrequency: UsageFrequency.weekends,
           paymentMode: PaymentMode.cashUpi,
-          category: UrgeCategory.fashionLifestyle,
-          verdict: VerdictStamp.dustCollector,
-          status: UrgeStatus.killed,
-          createdAt: daytime.subtract(const Duration(days: 10)),
-          unlockAt: daytime,
-        ),
-        UrgeItem(
-          id: '2',
-          title: 'Smart Glasses',
-          price: 35000,
-          usageFrequency: UsageFrequency.rarely,
-          paymentMode: PaymentMode.cashUpi,
-          category: UrgeCategory.gadgetsElectronics,
-          verdict: VerdictStamp.dustCollector,
-          status: UrgeStatus.killed,
-          createdAt: daytime.subtract(const Duration(days: 20)),
-          unlockAt: daytime,
-        ),
-      ];
+          category: UrgeCategory.other,
+          recentHistory: prior,
+          now: daytime,
+        );
 
-      // 80 * R_hour = 80 * (110000/176) = 50,000. Price 60,000 > 50,000.
-      final result = engine.evaluate(
-        baseline: baseline,
-        title: 'OLED Monitor',
-        price: 60000,
-        usageFrequency: UsageFrequency.weekends,
-        paymentMode: PaymentMode.cashUpi,
-        category: UrgeCategory.other,
-        recentHistory: prior,
-        now: daytime,
-      );
-
-      expect(result.verdict, VerdictStamp.fantasySelf);
-      expect(result.lockDuration, const Duration(days: 21));
-    });
+        expect(result.verdict, VerdictStamp.fantasySelf);
+        expect(result.lockDuration, const Duration(days: 21));
+      },
+    );
 
     test('flags LEGIT NEED for affordable daily essential with 48h lock', () {
       final result = engine.evaluate(
@@ -139,37 +142,40 @@ void main() {
       expect(result.lockDuration, const Duration(hours: 96));
     });
 
-    test('doubles cooling-off timer on 3rd item in same category within 30 days', () {
-      final prior = List.generate(
-        2,
-        (i) => UrgeItem(
-          id: 'p$i',
-          title: 'Gadget $i',
+    test(
+      'doubles cooling-off timer on 3rd item in same category within 30 days',
+      () {
+        final prior = List.generate(
+          2,
+          (i) => UrgeItem(
+            id: 'p$i',
+            title: 'Gadget $i',
+            price: 4000,
+            usageFrequency: UsageFrequency.daily,
+            paymentMode: PaymentMode.cashUpi,
+            category: UrgeCategory.gadgetsElectronics,
+            verdict: VerdictStamp.legitNeed,
+            status: UrgeStatus.killed,
+            createdAt: daytime.subtract(Duration(days: i + 1)),
+            unlockAt: daytime,
+          ),
+        );
+
+        final result = engine.evaluate(
+          baseline: baseline,
+          title: 'Another Gadget',
           price: 4000,
           usageFrequency: UsageFrequency.daily,
           paymentMode: PaymentMode.cashUpi,
           category: UrgeCategory.gadgetsElectronics,
-          verdict: VerdictStamp.legitNeed,
-          status: UrgeStatus.killed,
-          createdAt: daytime.subtract(Duration(days: i + 1)),
-          unlockAt: daytime,
-        ),
-      );
+          recentHistory: prior,
+          now: daytime,
+        );
 
-      final result = engine.evaluate(
-        baseline: baseline,
-        title: 'Another Gadget',
-        price: 4000,
-        usageFrequency: UsageFrequency.daily,
-        paymentMode: PaymentMode.cashUpi,
-        category: UrgeCategory.gadgetsElectronics,
-        recentHistory: prior,
-        now: daytime,
-      );
-
-      expect(result.repeatPenaltyApplied, isTrue);
-      expect(result.lockDuration, const Duration(hours: 96));
-    });
+        expect(result.repeatPenaltyApplied, isTrue);
+        expect(result.lockDuration, const Duration(hours: 96));
+      },
+    );
 
     test('auto-archives expired vault item after 2 ignored check-ins', () {
       final item = UrgeItem(

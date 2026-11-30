@@ -51,10 +51,7 @@ class VaultItemCard extends StatelessWidget {
               children: [
                 VerdictStampBadge(verdict: item.verdict),
                 const SizedBox(height: 12),
-                Text(
-                  item.title,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
+                Text(item.title, style: Theme.of(context).textTheme.titleLarge),
                 const SizedBox(height: 4),
                 Text(
                   CurrencyFormatter.formatExact(item.price),

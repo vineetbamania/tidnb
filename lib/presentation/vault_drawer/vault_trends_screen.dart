@@ -39,7 +39,9 @@ class VaultTrendsScreen extends StatelessWidget {
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
-                    content: Text('Clean Day logged. Restraint streak updated.'),
+                    content: Text(
+                      'Clean Day logged. Restraint streak updated.',
+                    ),
                     backgroundColor: TidnbColors.surfaceElevated,
                   ),
                 );
@@ -60,7 +62,9 @@ class VaultTrendsScreen extends StatelessWidget {
         padding: const EdgeInsets.all(20),
         children: [
           if (portfolio != null) ...[
-            _SectionHeader(title: 'MONTHLY GHOST PORTFOLIO • ${portfolio.monthLabel}'),
+            _SectionHeader(
+              title: 'MONTHLY GHOST PORTFOLIO • ${portfolio.monthLabel}',
+            ),
             const SizedBox(height: 10),
             Container(
               padding: const EdgeInsets.all(18),
@@ -95,12 +99,14 @@ class VaultTrendsScreen extends StatelessWidget {
                   const SizedBox(height: 14),
                   _StatRow(
                     label: 'AVOIDED MONTHLY EMI',
-                    value: '${CurrencyFormatter.formatExact(portfolio.avoidedMonthlyEmi)}/mo',
+                    value:
+                        '${CurrencyFormatter.formatExact(portfolio.avoidedMonthlyEmi)}/mo',
                   ),
                   const SizedBox(height: 8),
                   _StatRow(
                     label: 'FREEDOM DAYS EARNED',
-                    value: '+${portfolio.freedomDaysEarned.toStringAsFixed(1)} Days',
+                    value:
+                        '+${portfolio.freedomDaysEarned.toStringAsFixed(1)} Days',
                   ),
                   const SizedBox(height: 8),
                   _StatRow(

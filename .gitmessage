@@ -1,0 +1,27 @@
+# <type>(<scope>): <subject> (max 50 chars)
+# |<----  Using a Maximum of 50 Characters  ---->|
+
+# Explain why this change is being made
+# |<----   Try To Limit Each Line to a Maximum of 72 Characters   ---->|
+
+# Provide links or keys to any relevant issues or tickets
+# Example: Resolves #123
+
+# --- COMMIT END ---
+# Type can be:
+#    feat     (new feature)
+#    fix      (bug fix)
+#    refactor (refactoring production code)
+#    test     (adding or refactoring tests; no production code change)
+#    docs     (changes to documentation)
+#    style    (formatting, missing semi colons, etc; no code change)
+#    chore    (updating grunt tasks etc; no production code change)
+# ------------------
+# Remember:
+#   * Capitalize the subject line
+#   * Use the imperative mood in the subject line
+#   * Do not end the subject line with a period
+#   * Separate subject from body with a blank line
+#   * Use the body to explain what and why vs. how
+#   * Can use multiple lines with "-" for bullet points in body
+# ------------------

@@ -1,73 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tidnb/app/app.dart';
-import 'package:tidnb/data/repositories/tidnb_repository.dart';
-import 'package:tidnb/domain/models/urge_item.dart';
-import 'package:tidnb/domain/models/user_baseline.dart';
 import 'package:tidnb/state/tidnb_controller.dart';
 
-class _InMemoryTidnbRepository extends TidnbRepository {
-  UserBaseline? _baseline;
-  final List<UrgeItem> _urges = [];
-  final Set<String> _cleanDays = {};
-
-  @override
-  Future<UserBaseline?> getBaseline() async => _baseline;
-
-  @override
-  Future<void> saveBaseline(UserBaseline baseline) async {
-    _baseline = baseline;
-  }
-
-  @override
-  Future<List<UrgeItem>> getAllUrges() async =>
-      List<UrgeItem>.from(_urges.reversed);
-
-  @override
-  Future<List<UrgeItem>> getActiveVaultUrges() async => _urges
-      .where((u) => u.status == UrgeStatus.activeVault)
-      .toList();
-
-  @override
-  Future<void> insertUrge(UrgeItem item) async {
-    _urges.add(item);
-  }
-
-  @override
-  Future<void> resolveUrge({
-    required String id,
-    required UrgeStatus status,
-    DateTime? resolvedAt,
-  }) async {
-    final idx = _urges.indexWhere((u) => u.id == id);
-    if (idx != -1) {
-      _urges[idx] = _urges[idx].copyWith(
-        status: status,
-        resolvedAt: resolvedAt ?? DateTime.now(),
-      );
-    }
-  }
-
-  @override
-  Future<int> processBehavioralDecay({DateTime? now}) async => 0;
-
-  @override
-  Future<void> recordCleanDay({DateTime? date}) async {
-    final d = date ?? DateTime.now();
-    _cleanDays.add('${d.year}-${d.month}-${d.day}');
-  }
-
-  @override
-  Future<int> getRestraintStreak({DateTime? now}) async => _cleanDays.length;
-}
+import 'mocks/mock_tidnb_repository.dart';
 
 void main() {
   testWidgets('Onboarding -> Home -> Log Urge -> Vault & Trends flow', (
     WidgetTester tester,
   ) async {
-    final controller = TidnbController(
-      repository: _InMemoryTidnbRepository(),
-    );
+    final controller = TidnbController(repository: MockTidnbRepository());
     addTearDown(controller.dispose);
 
     await tester.pumpWidget(TidnbApp(controller: controller));
@@ -108,10 +50,7 @@ void main() {
       find.byKey(const Key('urge_title_field')),
       'Leica Q3 Camera',
     );
-    await tester.enterText(
-      find.byKey(const Key('urge_price_field')),
-      '240000',
-    );
+    await tester.enterText(find.byKey(const Key('urge_price_field')), '240000');
     await tester.tap(find.byKey(const Key('payment_emi')));
     await tester.pump();
     await tester.tap(find.byKey(const Key('submit_urge_button')));

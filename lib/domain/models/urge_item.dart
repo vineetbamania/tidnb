@@ -103,8 +103,7 @@ class UrgeItem {
   final int ignoredCheckins;
 
   bool get isResisted =>
-      status == UrgeStatus.killed ||
-      status == UrgeStatus.survivedWithoutAction;
+      status == UrgeStatus.killed || status == UrgeStatus.survivedWithoutAction;
 
   Duration remainingLockDuration(DateTime now) {
     final diff = unlockAt.difference(now);

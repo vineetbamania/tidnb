@@ -78,10 +78,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 const SizedBox(height: 12),
                 Text(
                   'No bank links. No OTPs. Enter three honest numbers once so the engine can calculate your real Freedom Days and trap limits locally.',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    height: 1.45,
-                    fontSize: 14,
-                  ),
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(height: 1.45, fontSize: 14),
                 ),
                 const SizedBox(height: 32),
                 _BaselineField(
@@ -189,7 +187,10 @@ class _BaselineField extends StatelessWidget {
         TextFormField(
           controller: controller,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          style: TidnbTheme.monoStyle(fontSize: 18, fontWeight: FontWeight.w700),
+          style: TidnbTheme.monoStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+          ),
           decoration: InputDecoration(hintText: hint),
           validator: validator,
         ),

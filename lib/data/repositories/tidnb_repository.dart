@@ -119,10 +119,7 @@ class TidnbRepository {
 
   Future<int> getRestraintStreak({DateTime? now}) async {
     final db = await _database.database;
-    final rows = await db.query(
-      'daily_checkins',
-      orderBy: 'date_key DESC',
-    );
+    final rows = await db.query('daily_checkins', orderBy: 'date_key DESC');
     if (rows.isEmpty) return 0;
 
     final recordedKeys = rows.map((r) => r['date_key'] as String).toSet();
