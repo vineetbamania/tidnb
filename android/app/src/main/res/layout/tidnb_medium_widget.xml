@@ -4,8 +4,8 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="#0A0A0A"
-    android:padding="12dp">
+    android:background="@drawable/tidnb_widget_background"
+    android:padding="14dp">
 
     <!-- Top Header: Section + Countdown -->
     <LinearLayout
@@ -36,7 +36,7 @@
             android:fontFamily="monospace" />
     </LinearLayout>
 
-    <View
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:layout_marginTop="6dp"
@@ -86,12 +86,12 @@
         android:textStyle="bold"
         android:fontFamily="monospace" />
 
-    <View
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1" />
 
-    <View
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:layout_marginTop="6dp"
@@ -121,7 +121,7 @@
             android:layout_height="wrap_content"
             android:paddingHorizontal="8dp"
             android:paddingVertical="4dp"
-            android:background="#1A1A1A"
+            android:background="@drawable/tidnb_widget_button_bg"
             android:text="[+ LOG URGE]"
             android:textColor="#CCFF00"
             android:textSize="9sp"
