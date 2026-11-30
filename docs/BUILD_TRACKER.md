@@ -9,8 +9,8 @@
 | :--- | :--- | :--- | :--- | :--- |
 | **Module 1** | **Urge Craving Resistance Counter** (`cravingsResistedCount`) | Domain, DB, Repo, Controller, UI | ✅ **Completed & Verified** | 28 / 28 Passed (84.15% Cov) |
 | **Module 2** | **Settings & Machine Config Screen** (No Profile) | Presentation, State | ✅ **Completed & Verified** | 33 / 33 Passed (86.98% Cov) |
-| **Module 3** | **In-App Manifesto & Rules FAQ Screen** | Presentation | ⏳ **Ready to Build** | — |
-| **Module 4** | **"Survived the Urge" Social Brag Card Generator** | Presentation, Core Utils | 📋 Queued | — |
+| **Module 3** | **In-App Manifesto & Rules FAQ Screen** | Presentation | ✅ **Completed & Verified** | 37 / 37 Passed (88.40% Cov) |
+| **Module 4** | **"Survived the Urge" Social Brag Card Generator** | Presentation, Core Utils | ⏳ **Ready to Build** | — |
 | **Module 5** | **Data Portability (Export JSON Backup & CSV)** | Data, Core Utils, State | 📋 Queued | — |
 | **Module 6** | **Monthly Ghost Portfolio PDF Slip Export** | Data, Core, Presentation | 📋 Queued | — |
 | **Module 7** | **OS Home & Lock Screen Widgets** (iOS / Android) | Platform Channel, Native | 📋 Queued | — |
@@ -39,3 +39,12 @@
   5. *System Specifications:* Versioning (1.0.0 Build 1), deterministic engine v1, and SQLite schema v2.
 * **Navigation:** Added Settings gear icon (`⚙`) to `HomeScreen` AppBar.
 * **Testing:** Added 5 comprehensive widget tests in `test/presentation/settings_screen_test.dart` covering UI rendering, baseline recalibration, privacy dialogs, licensing triggers, and navigation flow. 33 / 33 tests passed with 86.98% coverage.
+
+### Module 3: In-App Manifesto & Rules FAQ Screen (Surface 8)
+* **Philosophy Documentation:** Created `lib/presentation/manifesto/manifesto_screen.dart` establishing the core non-negotiables: "Quiet Surface, Heavy Engine", "Dopamine Replacement over Financial Shame", and "High-Ticket Restraint vs Petty Penny-Pinching".
+* **Math Formulas:** Full editorial breakdown of life-energy mathematics ($R_{\text{day}}$, $R_{\text{hour}}$, $C_{\text{free}}$, and Freedom Days).
+* **Verdict Stamp Reference:** Rules and cooling-off rationale for `EMI TRAP` (45-day), `DUST COLLECTOR` (30-day), `FANTASY SELF` (21-day), and `LEGIT NEED` (48-hour).
+* **21 Rules of Financial Self-Defense:** Complete interactive accordion covering all 21 tactical rules across urge cooling-off locks, financial defense, and data sovereignty.
+* **Support & Diagnostics:** Sanitized diagnostics generator and one-tap clipboard copy for crew support (`support@tidnb.app`).
+* **Settings Integration:** Linked from `SettingsScreen` under Section 4 via `[APP MANIFESTO & 21 RULES]`.
+* **Testing:** Added 4 widget tests in `test/presentation/manifesto_screen_test.dart`. Total 37 / 37 tests passed with 88.40% code coverage.

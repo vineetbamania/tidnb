@@ -5,6 +5,7 @@ import '../../app/theme/tidnb_theme.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../domain/models/user_baseline.dart';
 import '../../state/tidnb_controller.dart';
+import '../manifesto/manifesto_screen.dart';
 
 /// Machine Config & Settings screen (Surface 7).
 /// Replaces traditional profile screens with an offline-first machine configuration.
@@ -232,6 +233,37 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 child: Column(
                   children: [
+                    ListTile(
+                      key: const Key('open_manifesto_button'),
+                      title: Text(
+                        'APP MANIFESTO & 21 RULES',
+                        style: TidnbTheme.monoStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          color: TidnbColors.offWhite,
+                        ),
+                      ),
+                      subtitle: Text(
+                        'Philosophy, life-energy formulas, and 21 rules of restraint.',
+                        style: TidnbTheme.monoStyle(
+                          fontSize: 10,
+                          color: TidnbColors.mutedText,
+                        ),
+                      ),
+                      trailing: const Icon(
+                        Icons.arrow_forward_ios,
+                        size: 14,
+                        color: TidnbColors.electricLime,
+                      ),
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const ManifestoScreen(),
+                          ),
+                        );
+                      },
+                    ),
+                    const Divider(color: TidnbColors.border, height: 1),
                     ListTile(
                       key: const Key('open_privacy_button'),
                       title: Text(
