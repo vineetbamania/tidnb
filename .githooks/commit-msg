@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Enforce Conventional Commits specification
+
+commit_file="$1"
+commit_msg=$(head -n 1 "$commit_file")
+
+# Allowed types
+pattern="^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-zA-Z0-9_-]+\))?: .+"
+
+if [[ ! "$commit_msg" =~ $pattern ]]; then
+  echo ""
+  echo "❌ [git hook: commit-msg] Invalid commit message format."
+  echo "Commit message was: \"$commit_msg\""
+  echo ""
+  echo "TIDNB follows the Conventional Commits specification:"
+  echo "  <type>(<optional scope>): <imperative subject>"
+  echo ""
+  echo "Allowed types:"
+  echo "  feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert"
+  echo ""
+  echo "Examples:"
+  echo "  feat(engine): add dynamic cooling-off timer calculation"
+  echo "  fix(vault): prevent negative cost-per-use on zero income"
+  echo "  docs(standards): update iOS share extension specs"
+  exit 1
+fi

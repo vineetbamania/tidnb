@@ -96,6 +96,7 @@ tidnb/
 │   ├── mocks/                 # MockTidnbRepository for zero-IO testing
 │   └── widget_test.dart       # End-to-end 3-surface widget integration tests
 ├── scripts/                   # Developer automation & verification scripts
+│   ├── setup_hooks.sh         # Native git hooks installation (zero npm/Husky)
 │   ├── coverage.sh            # Run tests with code coverage & threshold check
 │   ├── verify_sanity.sh       # Comprehensive sanity runner (format, lint, tests)
 │   └── run_tests.sh           # Test runner
@@ -110,6 +111,7 @@ tidnb/
 │   ├── code-standards/        # Architectural layer boundary & design token linter
 │   ├── tidnb-engine-sim/      # Math engine simulation skill
 │   └── tidnb-audit/           # Codebase quality & standards audit skill
+├── .githooks/                 # Zero-dependency native git hooks (pre-commit, commit-msg, pre-push)
 ├── .github/                   # CI workflow, PR template, issue templates
 ├── PROJECT_CONTEXT.md         # Context definition for AI agents & contributors
 └── pubspec.yaml               # Flutter package configuration
@@ -135,7 +137,10 @@ git checkout develop
 # 3. Install dependencies
 flutter pub get
 
-# 4. Run the app
+# 4. Activate native git hooks (zero-dependency, no Node.js/Husky)
+./scripts/setup_hooks.sh
+
+# 5. Run the app
 flutter run
 ```
 

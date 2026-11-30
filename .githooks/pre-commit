@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -e
+
+echo "🔍 [git hook: pre-commit] Checking Dart code formatting..."
+if ! dart format --output=none --set-exit-if-changed .; then
+  echo ""
+  echo "❌ Error: Code formatting issues detected."
+  echo "👉 Run 'dart format .' to automatically format your code before committing."
+  exit 1
+fi
+
+echo "🔍 [git hook: pre-commit] Running static code analysis (flutter analyze)..."
+if ! flutter analyze; then
+  echo ""
+  echo "❌ Error: Static analysis found issues. Please fix all errors/warnings before committing."
+  exit 1
+fi
+
+echo "✅ [git hook: pre-commit] All pre-commit checks passed!"

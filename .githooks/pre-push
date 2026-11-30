@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -e
+
+echo "🚀 [git hook: pre-push] Running pre-push sanity checks..."
+
+# Run full sanity verification suite
+if ! ./scripts/verify_sanity.sh; then
+  echo ""
+  echo "❌ Error: Sanity checks failed. Push aborted to prevent breaking remote builds."
+  exit 1
+fi
+
+echo "✅ [git hook: pre-push] All checks passed. Pushing to remote..."
