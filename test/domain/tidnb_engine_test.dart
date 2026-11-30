@@ -194,5 +194,26 @@ void main() {
 
       expect(engine.shouldAutoArchive(item: item, now: daytime), isTrue);
     });
+
+    test('detects clock tampering when now is earlier than last recorded timestamp', () {
+      final lastRecorded = DateTime(2026, 11, 20, 15, 0);
+      final normalNow = DateTime(2026, 11, 20, 15, 30);
+      final tamperedPast = DateTime(2026, 11, 20, 14, 0);
+
+      expect(
+        engine.isClockTampered(
+          now: normalNow,
+          lastRecordedTimestamp: lastRecorded,
+        ),
+        isFalse,
+      );
+      expect(
+        engine.isClockTampered(
+          now: tamperedPast,
+          lastRecordedTimestamp: lastRecorded,
+        ),
+        isTrue,
+      );
+    });
   });
 }

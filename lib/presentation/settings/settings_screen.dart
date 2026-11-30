@@ -266,8 +266,38 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               const SizedBox(height: 24),
 
-              // 4. Rules & Privacy
-              const _SectionTitle(title: '04 // PHILOSOPHY & PRIVACY'),
+              // 4. Notification Schedule
+              const _SectionTitle(title: '04 // NOTIFICATION SCHEDULE'),
+              const SizedBox(height: 8),
+              _NotificationScheduleCard(
+                enabled: widget.controller.dailyCheckInEnabled,
+                hour: widget.controller.checkInHour,
+                minute: widget.controller.checkInMinute,
+                onToggle: (val) {
+                  HapticFeedback.lightImpact();
+                  widget.controller.toggleDailyCheckIn(val);
+                },
+                onPickTime: () async {
+                  HapticFeedback.lightImpact();
+                  final picked = await showTimePicker(
+                    context: context,
+                    initialTime: TimeOfDay(
+                      hour: widget.controller.checkInHour,
+                      minute: widget.controller.checkInMinute,
+                    ),
+                  );
+                  if (picked != null) {
+                    widget.controller.setCheckInTime(
+                      hour: picked.hour,
+                      minute: picked.minute,
+                    );
+                  }
+                },
+              ),
+              const SizedBox(height: 24),
+
+              // 5. Rules & Privacy
+              const _SectionTitle(title: '05 // PHILOSOPHY & PRIVACY'),
               const SizedBox(height: 8),
               Material(
                 color: TidnbColors.surface,
@@ -336,8 +366,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               const SizedBox(height: 24),
 
-              // 5. System Specs
-              const _SectionTitle(title: '05 // SYSTEM SPECIFICATIONS'),
+              // 6. System Specs
+              const _SectionTitle(title: '06 // SYSTEM SPECIFICATIONS'),
               const SizedBox(height: 8),
               Container(
                 padding: const EdgeInsets.all(16),
@@ -642,6 +672,128 @@ class _LicensingCard extends StatelessWidget {
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NotificationScheduleCard extends StatelessWidget {
+  const _NotificationScheduleCard({
+    required this.enabled,
+    required this.hour,
+    required this.minute,
+    required this.onToggle,
+    required this.onPickTime,
+  });
+
+  final bool enabled;
+  final int hour;
+  final int minute;
+  final ValueChanged<bool> onToggle;
+  final VoidCallback onPickTime;
+
+  String _formatTime() {
+    final period = hour >= 12 ? 'PM' : 'AM';
+    final h = hour > 12 ? hour - 12 : (hour == 0 ? 12 : hour);
+    final m = minute.toString().padLeft(2, '0');
+    return '$h:$m $period';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: TidnbColors.surface,
+        border: Border.all(color: TidnbColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'DAILY RESTRAINT CHECK-IN',
+                      style: TidnbTheme.monoStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: TidnbColors.offWhite,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Manifesto Rule 14: Evening reflection prompt.\n"Did you buy anything dumb today?"',
+                      style: TidnbTheme.monoStyle(
+                        fontSize: 10,
+                        color: TidnbColors.mutedText,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Switch(
+                key: const Key('daily_checkin_switch'),
+                value: enabled,
+                activeTrackColor: TidnbColors.electricLime,
+                onChanged: onToggle,
+              ),
+            ],
+          ),
+          if (enabled) ...[
+            const Divider(color: TidnbColors.border, height: 24),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'SCHEDULED TIME',
+                  style: TidnbTheme.monoStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: TidnbColors.mutedText,
+                  ),
+                ),
+                InkWell(
+                  key: const Key('pick_notification_time_button'),
+                  onTap: onPickTime,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: TidnbColors.surfaceElevated,
+                      border: Border.all(color: TidnbColors.border),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.access_time,
+                          size: 14,
+                          color: TidnbColors.electricLime,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          _formatTime(),
+                          style: TidnbTheme.monoStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: TidnbColors.offWhite,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );

@@ -192,6 +192,16 @@ class TidnbEngine {
     return item.isLockExpired(now) && item.ignoredCheckins >= 2;
   }
 
+  /// Monotonicity check against clock tampering (§10):
+  /// Returns true if [now] is earlier than [lastRecordedTimestamp] beyond a grace period.
+  bool isClockTampered({
+    required DateTime now,
+    required DateTime lastRecordedTimestamp,
+    Duration gracePeriod = const Duration(minutes: 5),
+  }) {
+    return now.isBefore(lastRecordedTimestamp.subtract(gracePeriod));
+  }
+
   double _estimateAnnualUses({
     required UsageFrequency usageFrequency,
     required double freeHoursPerWeek,

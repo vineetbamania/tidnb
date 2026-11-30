@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/tidnb_theme.dart';
@@ -8,27 +9,32 @@ import '../vault_drawer/vault_trends_screen.dart';
 import 'widgets/hero_metric_header.dart';
 import 'widgets/vault_item_card.dart';
 
-/// Surface 1: The Home Screen (Single Focus View) (§3 Surface 1).
-/// Editorial cover page — no graphs, no ads, no clutter.
-/// Displays ONLY three elements:
+/// Surface 1: Home Screen (Single Focus View).
+/// Editorial, distraction-free dashboard showing strictly 3 elements:
 /// 1) Hero Metric (Top)
 /// 2) Active Cooling-Off Vaults (Middle)
-/// 3) Primary Action Button `+ Log an Urge` (Bottom thumb zone)
+/// 3) Primary Action Button (Bottom)
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key, required this.controller});
+  const HomeScreen({super.key, required this.controller, this.now});
 
   final TidnbController controller;
+  final DateTime? now;
 
   void _openLogUrgeSheet(BuildContext context) {
+    HapticFeedback.mediumImpact();
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      backgroundColor: TidnbColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(4)),
+      ),
       builder: (_) => LogUrgeSheet(controller: controller),
     );
   }
 
   void _openVaultDrawer(BuildContext context) {
+    HapticFeedback.lightImpact();
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => VaultTrendsScreen(controller: controller),
@@ -37,6 +43,7 @@ class HomeScreen extends StatelessWidget {
   }
 
   void _openSettings(BuildContext context) {
+    HapticFeedback.lightImpact();
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => SettingsScreen(controller: controller),
@@ -46,7 +53,7 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final now = DateTime.now();
+    final now = this.now ?? DateTime.now();
     final vaults = controller.activeVaults;
 
     return Scaffold(
@@ -54,9 +61,8 @@ class HomeScreen extends StatelessWidget {
         title: Text(
           'TIDNB',
           style: TidnbTheme.monoStyle(
-            fontSize: 14,
+            fontSize: 16,
             fontWeight: FontWeight.w900,
-            color: TidnbColors.offWhite,
             letterSpacing: 3.0,
           ),
         ),
@@ -121,6 +127,7 @@ class HomeScreen extends StatelessWidget {
                           return VaultItemCard(
                             item: item,
                             now: now,
+                            isClockTampered: controller.isClockTampered,
                             onKillUrge: () => controller.killUrge(item.id),
                             onMarkBought: () => controller.markBought(item.id),
                             onIncrementCraving: () =>

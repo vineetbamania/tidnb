@@ -17,6 +17,7 @@ class VaultItemCard extends StatelessWidget {
     required this.onKillUrge,
     required this.onMarkBought,
     this.onIncrementCraving,
+    this.isClockTampered = false,
   });
 
   final UrgeItem item;
@@ -24,6 +25,7 @@ class VaultItemCard extends StatelessWidget {
   final VoidCallback onKillUrge;
   final VoidCallback onMarkBought;
   final VoidCallback? onIncrementCraving;
+  final bool isClockTampered;
 
   String _formatCountdown(Duration remaining) {
     if (remaining == Duration.zero) return 'CLEARED';
@@ -92,6 +94,7 @@ class VaultItemCard extends StatelessWidget {
                   width: double.infinity,
                   height: 52,
                   child: ElevatedButton(
+                    key: const Key('kill_urge_action_button'),
                     onPressed: () {
                       Navigator.of(ctx).pop();
                       onKillUrge();
@@ -104,8 +107,9 @@ class VaultItemCard extends StatelessWidget {
                   width: double.infinity,
                   height: 48,
                   child: OutlinedButton(
+                    key: const Key('bought_anyway_action_button'),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: unlocked
+                      foregroundColor: (!isClockTampered && unlocked)
                           ? TidnbColors.offWhite
                           : TidnbColors.mutedText,
                       side: const BorderSide(color: TidnbColors.border),
@@ -113,17 +117,21 @@ class VaultItemCard extends StatelessWidget {
                         borderRadius: BorderRadius.all(Radius.circular(2)),
                       ),
                     ),
-                    onPressed: () {
-                      Navigator.of(ctx).pop();
-                      onMarkBought();
-                    },
+                    onPressed: (isClockTampered || !unlocked)
+                        ? null
+                        : () {
+                            Navigator.of(ctx).pop();
+                            onMarkBought();
+                          },
                     child: Text(
-                      unlocked
-                          ? 'BOUGHT ANYWAY'
-                          : 'LOCKED (${_formatCountdown(item.remainingLockDuration(now))})',
+                      isClockTampered
+                          ? '⚠️ CLOCK DISCREPANCY (LOCKED)'
+                          : (unlocked
+                                ? 'BOUGHT ANYWAY'
+                                : 'LOCKED (${_formatCountdown(item.remainingLockDuration(now))})'),
                       style: TidnbTheme.monoStyle(
                         fontSize: 12,
-                        color: unlocked
+                        color: (!isClockTampered && unlocked)
                             ? TidnbColors.offWhite
                             : TidnbColors.mutedText,
                       ),
@@ -181,10 +189,14 @@ class VaultItemCard extends StatelessWidget {
                 VerdictStampBadge(verdict: item.verdict),
                 const SizedBox(height: 8),
                 Text(
-                  _formatCountdown(remaining),
+                  isClockTampered
+                      ? '⚠️ CLOCK TAMPERED'
+                      : _formatCountdown(remaining),
                   style: TidnbTheme.monoStyle(
                     fontSize: 11,
-                    color: TidnbColors.mutedText,
+                    color: isClockTampered
+                        ? TidnbColors.safetyVermilion
+                        : TidnbColors.mutedText,
                     letterSpacing: 0.8,
                   ),
                 ),

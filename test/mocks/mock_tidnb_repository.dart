@@ -129,6 +129,23 @@ class MockTidnbRepository extends TidnbRepository {
   }
 
   @override
+  Future<DateTime?> getLatestRecordedTimestamp() async {
+    DateTime? latest;
+    for (final urge in mockUrges) {
+      if (latest == null || urge.createdAt.isAfter(latest)) {
+        latest = urge.createdAt;
+      }
+    }
+    for (final key in mockCleanDays) {
+      final dt = DateTime.tryParse(key);
+      if (dt != null && (latest == null || dt.isAfter(latest))) {
+        latest = dt;
+      }
+    }
+    return latest;
+  }
+
+  @override
   Future<GhostPortfolioSummary> buildMonthlyGhostPortfolio({
     required UserBaseline baseline,
     DateTime? month,

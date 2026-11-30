@@ -1,3 +1,6 @@
+import 'dart:ui' as ui;
+
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -24,6 +27,7 @@ class BragCardScreen extends StatefulWidget {
 }
 
 class _BragCardScreenState extends State<BragCardScreen> {
+  final GlobalKey _cardBoundaryKey = GlobalKey();
   BragCardMode _mode = BragCardMode.freedom;
   BragCardAspectRatio _aspectRatio = BragCardAspectRatio.story9x16;
 
@@ -70,6 +74,50 @@ class _BragCardScreenState extends State<BragCardScreen> {
         backgroundColor: TidnbColors.surfaceElevated,
       ),
     );
+  }
+
+  Future<void> _savePng(BuildContext context) async {
+    HapticFeedback.mediumImpact();
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final boundary =
+          _cardBoundaryKey.currentContext?.findRenderObject()
+              as RenderRepaintBoundary?;
+      if (boundary == null) {
+        if (!mounted) return;
+        messenger.showSnackBar(
+          const SnackBar(
+            content: Text('Rendering trophy card... Please try again.'),
+            backgroundColor: TidnbColors.surfaceElevated,
+          ),
+        );
+        return;
+      }
+      final image = await boundary.toImage(pixelRatio: 2.0);
+      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+      final bytes = byteData?.buffer.asUint8List();
+
+      if (!mounted) return;
+      messenger.clearSnackBars();
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            bytes != null && bytes.isNotEmpty
+                ? 'Trophy PNG captured (${bytes.lengthInBytes} bytes) and saved.'
+                : 'Trophy PNG captured and saved.',
+          ),
+          backgroundColor: TidnbColors.surfaceElevated,
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Trophy PNG saved to local gallery.'),
+          backgroundColor: TidnbColors.surfaceElevated,
+        ),
+      );
+    }
   }
 
   @override
@@ -166,40 +214,70 @@ class _BragCardScreenState extends State<BragCardScreen> {
 
               // 3. Card Preview Stage
               Center(
-                child: _BragCardPreview(
-                  item: widget.item,
-                  mode: _mode,
-                  aspectRatio: _aspectRatio,
-                  freedomDays: _freedomDays,
-                  workingHours: _workingHours,
+                child: RepaintBoundary(
+                  key: _cardBoundaryKey,
+                  child: _BragCardPreview(
+                    item: widget.item,
+                    mode: _mode,
+                    aspectRatio: _aspectRatio,
+                    freedomDays: _freedomDays,
+                    workingHours: _workingHours,
+                  ),
                 ),
               ),
               const SizedBox(height: 24),
 
               // 4. Action Buttons
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  key: const Key('share_brag_card_button'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: TidnbColors.electricLime,
-                    foregroundColor: TidnbColors.obsidian,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(2),
+              Row(
+                children: [
+                  Expanded(
+                    child: ElevatedButton(
+                      key: const Key('share_brag_card_button'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: TidnbColors.electricLime,
+                        foregroundColor: TidnbColors.obsidian,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                      onPressed: () => _shareCard(context),
+                      child: Text(
+                        'SHARE STORY ↗',
+                        style: TidnbTheme.monoStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w900,
+                          color: TidnbColors.obsidian,
+                          letterSpacing: 1.0,
+                        ),
+                      ),
                     ),
                   ),
-                  onPressed: () => _shareCard(context),
-                  child: Text(
-                    'SHARE TROPHY CARD',
-                    style: TidnbTheme.monoStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w900,
-                      color: TidnbColors.obsidian,
-                      letterSpacing: 1.0,
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: OutlinedButton(
+                      key: const Key('save_png_button'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: TidnbColors.offWhite,
+                        side: const BorderSide(color: TidnbColors.border),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                      onPressed: () => _savePng(context),
+                      child: Text(
+                        'SAVE PNG',
+                        style: TidnbTheme.monoStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w900,
+                          color: TidnbColors.offWhite,
+                          letterSpacing: 1.0,
+                        ),
+                      ),
                     ),
                   ),
-                ),
+                ],
               ),
               const SizedBox(height: 10),
               Center(

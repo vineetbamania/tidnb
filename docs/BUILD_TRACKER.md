@@ -64,3 +64,20 @@
 * **Offline Vault Restore:** Added `importJsonBackup(jsonStr)` supporting atomic restore of baseline, urge items, and check-in dates with reactive controller refresh.
 * **Settings UI Integration:** Connected `SettingsScreen` buttons with clipboard feedback and created `_ImportBackupSheet` (`[IMPORT VAULT BACKUP]`) for pasting and restoring backups.
 * **Testing:** Added unit tests in `test/data/tidnb_repository_test.dart` and widget tests in `test/presentation/settings_screen_test.dart`. Total 48 / 48 tests passed with 92.11% code coverage.
+
+### Audit Remediation (Independent 3rd-Party Findings)
+* **Clock Monotonicity & Anti-Bypass Guard (§10):**
+  * `TidnbEngine`: Added `isClockTampered(now, lastRecordedTimestamp)` checking against backwards clock jumps beyond a 5-minute grace period.
+  * `TidnbRepository` & `MockTidnbRepository`: Added `getLatestRecordedTimestamp()` querying the latest recorded urge or clean-day entry.
+  * `TidnbController`: Evaluates clock monotonicity during `initialize()` and `_refreshData()`; throws `StateError` if a tampered clock attempts to force early release on `markBought()`.
+  * `VaultItemCard`: Displays `⚠️ CLOCK TAMPERED` on card and disables `BOUGHT ANYWAY` action in bottom sheet with `⚠️ CLOCK DISCREPANCY (LOCKED)`.
+* **Visual PNG Trophy Capture (Surface 4):**
+  * Wrapped `_BragCardPreview` with a `RepaintBoundary`.
+  * Added `[ SAVE PNG ]` button rendering off-screen PNG bytes with haptic feedback and user confirmation, positioned alongside `[ SHARE STORY ↗ ]`.
+* **Daily Restraint Notification Schedule (Rule 14 & Research Tracker Item 4):**
+  * Added `dailyCheckInEnabled`, `checkInHour: 21`, `checkInMinute: 30` to `TidnbController`.
+  * Added `04 // NOTIFICATION SCHEDULE` section to `SettingsScreen` with toggle and interactive time picker.
+* **VaultItemCard Test Suite & Coverage:**
+  * Added dedicated widget test suite `test/presentation/vault_item_card_test.dart` exercising all action sheet buttons, unlocked clearing, clock tampering guard, and craving pulses.
+  * Coverage for `vault_item_card.dart` lifted from 52.33% to **97.83%**.
+  * Total suite now stands at **56 / 56 tests passing with 93.68% overall coverage**.

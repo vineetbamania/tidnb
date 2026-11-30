@@ -172,5 +172,52 @@ void main() {
       await controller.logCleanDay(now: now);
       expect(controller.insights?.restraintStreakDays, 1);
     });
+
+    test(
+      'clock tampering guard flags discrepancy and prevents premature release',
+      () async {
+        await controller.initialize();
+        await controller.saveBaseline(
+          monthlyTakeHome: 110000,
+          fixedCommitments: 50000,
+          freeHoursPerWeek: 6,
+        );
+
+        final loggedTime = DateTime(2026, 6, 15, 12, 0);
+        final urge = await controller.logUrge(
+          title: 'Tampered Item',
+          price: 50000,
+          usageFrequency: UsageFrequency.daily,
+          paymentMode: PaymentMode.cashUpi,
+          category: UrgeCategory.essentialTool,
+          now: loggedTime,
+        );
+
+        expect(controller.isClockTampered, isFalse);
+
+        // Simulate clock tampering: backwards time jump
+        final tamperedTime = DateTime(2026, 6, 15, 10, 0);
+        await controller.initialize(now: tamperedTime);
+
+        expect(controller.isClockTampered, isTrue);
+        expect(
+          () => controller.markBought(urge.id, now: tamperedTime),
+          throwsA(isA<StateError>()),
+        );
+      },
+    );
+
+    test('updates daily check-in notification preferences', () async {
+      expect(controller.dailyCheckInEnabled, isTrue);
+      expect(controller.checkInHour, 21);
+      expect(controller.checkInMinute, 30);
+
+      controller.toggleDailyCheckIn(false);
+      expect(controller.dailyCheckInEnabled, isFalse);
+
+      controller.setCheckInTime(hour: 22, minute: 0);
+      expect(controller.checkInHour, 22);
+      expect(controller.checkInMinute, 0);
+    });
   });
 }

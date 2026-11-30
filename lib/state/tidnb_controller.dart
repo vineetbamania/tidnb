@@ -47,6 +47,31 @@ class TidnbController extends ChangeNotifier {
   double get freedomDaysThisMonth =>
       _baseline?.freedomDaysFor(_savedThisMonth) ?? 0.0;
 
+  /// Clock tampering monotonicity guard (§10)
+  bool _isClockTampered = false;
+  bool get isClockTampered => _isClockTampered;
+
+  /// Daily restraint check-in notification preferences (Rule 14)
+  bool _dailyCheckInEnabled = true;
+  bool get dailyCheckInEnabled => _dailyCheckInEnabled;
+
+  int _checkInHour = 21;
+  int get checkInHour => _checkInHour;
+
+  int _checkInMinute = 30;
+  int get checkInMinute => _checkInMinute;
+
+  void toggleDailyCheckIn(bool enabled) {
+    _dailyCheckInEnabled = enabled;
+    notifyListeners();
+  }
+
+  void setCheckInTime({required int hour, required int minute}) {
+    _checkInHour = hour;
+    _checkInMinute = minute;
+    notifyListeners();
+  }
+
   Future<void> initialize({DateTime? now}) async {
     _isLoading = true;
     notifyListeners();
@@ -148,6 +173,11 @@ class TidnbController extends ChangeNotifier {
 
   /// Marks an urge as purchased after cooling-off.
   Future<void> markBought(String id, {DateTime? now}) async {
+    if (_isClockTampered) {
+      throw StateError(
+        'Cannot release urge lock: System clock tampering detected.',
+      );
+    }
     await _repository.resolveUrge(
       id: id,
       status: UrgeStatus.bought,
@@ -172,15 +202,27 @@ class TidnbController extends ChangeNotifier {
   }
 
   Future<void> _refreshData({DateTime? now}) async {
+    final timestamp = now ?? DateTime.now();
+
+    final latestRecorded = await _repository.getLatestRecordedTimestamp();
+    if (latestRecorded != null) {
+      _isClockTampered = _engine.isClockTampered(
+        now: timestamp,
+        lastRecordedTimestamp: latestRecorded,
+      );
+    } else {
+      _isClockTampered = false;
+    }
+
     _allUrges = await _repository.getAllUrges();
     _activeVaults = await _repository.getActiveVaultUrges();
-    _savedThisMonth = await _repository.getSavedThisMonth(now: now);
-    _insights = await _repository.buildImpulseInsights(now: now);
+    _savedThisMonth = await _repository.getSavedThisMonth(now: timestamp);
+    _insights = await _repository.buildImpulseInsights(now: timestamp);
 
     if (_baseline != null) {
       _ghostPortfolio = await _repository.buildMonthlyGhostPortfolio(
         baseline: _baseline!,
-        month: now,
+        month: timestamp,
       );
     }
   }

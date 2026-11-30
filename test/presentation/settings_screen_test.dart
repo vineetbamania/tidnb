@@ -61,14 +61,44 @@ void main() {
       expect(find.byKey(const Key('export_json_button')), findsOneWidget);
       expect(find.byKey(const Key('export_csv_button')), findsOneWidget);
 
-      // Section 4: Philosophy & Privacy
-      expect(find.text('04 // PHILOSOPHY & PRIVACY'), findsOneWidget);
+      // Section 4: Notification Schedule
+      expect(find.text('04 // NOTIFICATION SCHEDULE'), findsOneWidget);
+      expect(find.byKey(const Key('daily_checkin_switch')), findsOneWidget);
+      expect(
+        find.byKey(const Key('pick_notification_time_button')),
+        findsOneWidget,
+      );
+
+      // Section 5: Philosophy & Privacy
+      expect(find.text('05 // PHILOSOPHY & PRIVACY'), findsOneWidget);
       expect(find.byKey(const Key('open_privacy_button')), findsOneWidget);
 
-      // Section 5: System Specs
-      expect(find.text('05 // SYSTEM SPECIFICATIONS'), findsOneWidget);
+      // Section 6: System Specs
+      expect(find.text('06 // SYSTEM SPECIFICATIONS'), findsOneWidget);
       expect(find.text('1.0.0 (BUILD 1)'), findsOneWidget);
       expect(find.text('SQLITE SCHEMA V2'), findsOneWidget);
+    });
+
+    testWidgets('toggles notification schedule and updates controller', (
+      WidgetTester tester,
+    ) async {
+      tester.view.physicalSize = const Size(800, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(home: SettingsScreen(controller: controller)),
+      );
+      await tester.pumpAndSettle();
+
+      expect(controller.dailyCheckInEnabled, isTrue);
+      await tester.tap(find.byKey(const Key('daily_checkin_switch')));
+      await tester.pumpAndSettle();
+
+      expect(controller.dailyCheckInEnabled, isFalse);
     });
 
     testWidgets('recalibrates baseline and updates reactive metrics', (

@@ -70,6 +70,7 @@ void main() {
       expect(find.text('TIDNB • LOCAL-FIRST RESTRAINT'), findsOneWidget);
       expect(find.text('tidnb.app'), findsOneWidget);
       expect(find.byKey(const Key('share_brag_card_button')), findsOneWidget);
+      expect(find.byKey(const Key('save_png_button')), findsOneWidget);
     });
 
     testWidgets('toggles metric between Freedom Days and Hours of Life', (
@@ -200,5 +201,33 @@ void main() {
         expect(find.text('/// AVOIDED EMI TRAP ///'), findsOneWidget);
       },
     );
+
+    testWidgets('triggers SAVE PNG action and displays feedback', (
+      WidgetTester tester,
+    ) async {
+      tester.view.physicalSize = const Size(800, 1800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final baseline = TestFixtures.standardBaseline();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: BragCardScreen(item: testItem, baseline: baseline),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.runAsync(() async {
+        await tester.tap(find.byKey(const Key('save_png_button')));
+        await Future.delayed(const Duration(milliseconds: 200));
+      });
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Trophy PNG'), findsOneWidget);
+    });
   });
 }

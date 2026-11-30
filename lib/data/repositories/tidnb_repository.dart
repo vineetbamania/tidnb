@@ -148,6 +148,37 @@ class TidnbRepository {
     return streak;
   }
 
+  /// Returns the latest timestamp recorded in the local database across urges and clean days
+  /// for clock monotonicity checks (§10).
+  Future<DateTime?> getLatestRecordedTimestamp() async {
+    final db = await _database.database;
+    final urgeRows = await db.query(
+      'urges',
+      columns: ['created_at'],
+      orderBy: 'created_at DESC',
+      limit: 1,
+    );
+    final checkinRows = await db.query(
+      'daily_checkins',
+      columns: ['date_key'],
+      orderBy: 'date_key DESC',
+      limit: 1,
+    );
+
+    DateTime? latest;
+    if (urgeRows.isNotEmpty) {
+      final dt = DateTime.tryParse(urgeRows.first['created_at'] as String);
+      if (dt != null) latest = dt;
+    }
+    if (checkinRows.isNotEmpty) {
+      final dt = DateTime.tryParse(checkinRows.first['date_key'] as String);
+      if (dt != null && (latest == null || dt.isAfter(latest))) {
+        latest = dt;
+      }
+    }
+    return latest;
+  }
+
   /// Aggregates total resisted savings for the given month.
   Future<double> getSavedThisMonth({DateTime? now}) async {
     final current = now ?? DateTime.now();
