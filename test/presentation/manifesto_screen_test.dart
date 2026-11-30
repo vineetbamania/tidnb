@@ -2,6 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tidnb/presentation/manifesto/manifesto_screen.dart';
 import 'package:tidnb/presentation/settings/settings_screen.dart';
+import 'package:tidnb/core/services/home_widget_service.dart';
+import 'package:tidnb/core/services/notification_schedule_service.dart';
+import 'package:tidnb/core/services/pro_licensing_service.dart';
 import 'package:tidnb/state/tidnb_controller.dart';
 
 import '../helpers/test_fixtures.dart';
@@ -137,7 +140,12 @@ void main() {
         final mockRepo = MockTidnbRepository(
           mockBaseline: TestFixtures.standardBaseline(),
         );
-        final controller = TidnbController(repository: mockRepo);
+        final controller = TidnbController(
+          repository: mockRepo,
+          licensingService: MockProLicensingService(),
+          notificationService: MockNotificationScheduleService(),
+          widgetService: const MockHomeWidgetService(),
+        );
         addTearDown(controller.dispose);
         await controller.initialize();
 

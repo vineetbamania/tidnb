@@ -79,5 +79,9 @@ void main() {
       expect(updated.cravingsResistedCount, 5);
       expect(updated.id, item.id);
     });
+
+    test('UrgeStatus.fromDb falls back to activeVault for unknown strings', () {
+      expect(UrgeStatus.fromDb('unknown_db_status'), UrgeStatus.activeVault);
+    });
   });
 }

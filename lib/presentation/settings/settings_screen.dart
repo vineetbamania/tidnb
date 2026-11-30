@@ -1,5 +1,9 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../app/theme/tidnb_theme.dart';
 import '../../core/utils/currency_formatter.dart';
@@ -9,42 +13,141 @@ import '../manifesto/manifesto_screen.dart';
 
 /// Machine Config & Settings screen (Surface 7).
 /// Replaces traditional profile screens with an offline-first machine configuration.
+typedef BackupShareHandler = Future<void> Function(
+  String content,
+  String fileName,
+  String mimeType,
+  String subject,
+  Rect? sharePositionOrigin,
+);
+
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key, required this.controller});
+  const SettingsScreen({
+    super.key,
+    required this.controller,
+    this.onShareExportFile,
+    @visibleForTesting this.tempDirectoryProvider,
+  });
 
   final TidnbController controller;
+  final BackupShareHandler? onShareExportFile;
+  final Future<Directory> Function()? tempDirectoryProvider;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  Future<void> _handleExportJson() async {
-    HapticFeedback.lightImpact();
-    final jsonStr = await widget.controller.exportJsonBackup();
-    Clipboard.setData(ClipboardData(text: jsonStr));
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).clearSnackBars();
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Vault backup JSON copied to clipboard.'),
-        backgroundColor: TidnbColors.surfaceElevated,
+  final GlobalKey _dataPortabilityKey = GlobalKey();
+
+  Rect? _getExportOrigin() {
+    final renderObject = _dataPortabilityKey.currentContext?.findRenderObject();
+    if (renderObject is RenderBox && renderObject.hasSize) {
+      final size = renderObject.size;
+      if (size.width > 0 && size.height > 0) {
+        return renderObject.localToGlobal(Offset.zero) & size;
+      }
+    }
+    return null;
+  }
+
+  Future<void> _defaultShareExportFile(
+    String content,
+    String fileName,
+    String mimeType,
+    String subject,
+    Rect? sharePositionOrigin,
+  ) async {
+    final tempDir =
+        await (widget.tempDirectoryProvider ?? getTemporaryDirectory)();
+    final file = File('${tempDir.path}/$fileName');
+    try {
+      for (final entity in tempDir.listSync()) {
+        if (entity is File &&
+            (entity.path.contains('tidnb_vault_backup') ||
+                entity.path.contains('tidnb_decision_ledger')) &&
+            entity.path != file.path) {
+          entity.deleteSync();
+        }
+      }
+    } catch (_) {
+      // Non-fatal temp cache pruning failure.
+    }
+    await file.writeAsString(content, flush: true);
+
+    await SharePlus.instance.share(
+      ShareParams(
+        files: [XFile(file.path, mimeType: mimeType, name: fileName)],
+        subject: subject,
+        sharePositionOrigin: sharePositionOrigin,
       ),
     );
   }
 
+  Future<void> _handleExportJson() async {
+    HapticFeedback.lightImpact();
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final jsonStr = await widget.controller.exportJsonBackup();
+      final handler = widget.onShareExportFile ?? _defaultShareExportFile;
+      await handler(
+        jsonStr,
+        'tidnb_vault_backup.json',
+        'application/json',
+        'TIDNB Vault Backup (JSON)',
+        _getExportOrigin(),
+      );
+      if (!mounted) return;
+      messenger.clearSnackBars();
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Vault backup JSON file ready to save or share.'),
+          backgroundColor: TidnbColors.surfaceElevated,
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      messenger.clearSnackBars();
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Unable to export JSON backup file.'),
+          backgroundColor: TidnbColors.surfaceElevated,
+        ),
+      );
+    }
+  }
+
   Future<void> _handleExportCsv() async {
     HapticFeedback.lightImpact();
-    final csvStr = await widget.controller.exportCsvLedger();
-    Clipboard.setData(ClipboardData(text: csvStr));
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).clearSnackBars();
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('CSV decision ledger copied to clipboard.'),
-        backgroundColor: TidnbColors.surfaceElevated,
-      ),
-    );
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final csvStr = await widget.controller.exportCsvLedger();
+      final handler = widget.onShareExportFile ?? _defaultShareExportFile;
+      await handler(
+        csvStr,
+        'tidnb_decision_ledger.csv',
+        'text/csv',
+        'TIDNB Decision Ledger (CSV)',
+        _getExportOrigin(),
+      );
+      if (!mounted) return;
+      messenger.clearSnackBars();
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('CSV decision ledger file ready to save or share.'),
+          backgroundColor: TidnbColors.surfaceElevated,
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      messenger.clearSnackBars();
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Unable to export CSV ledger file.'),
+          backgroundColor: TidnbColors.surfaceElevated,
+        ),
+      );
+    }
   }
 
   void _openImportSheet(BuildContext context) {
@@ -149,6 +252,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   void _showProDialog(BuildContext context) {
+    final isPro = widget.controller.isPro;
+    final receiptToken = widget.controller.proReceiptToken;
+    final messenger = ScaffoldMessenger.of(context);
+
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -163,11 +270,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ),
         content: Text(
-          'One-time purchase via Apple App Store / Google Play.\n\n'
-          '• Unlimited active cooling-off vaults\n'
-          '• Monthly Ghost Portfolio PDF slips\n'
-          '• Custom life-energy formulas\n'
-          '• Zero recurring subscription fees',
+          isPro
+              ? 'TIDNB Pro Lifetime is currently active on this device.\n\n'
+                    '• Unlimited active cooling-off vaults\n'
+                    '• StoreKit / Google Play receipt verified'
+                    '${receiptToken != null ? ' ($receiptToken)' : ''}\n'
+                    '• Zero recurring subscription fees'
+              : 'One-time purchase via Apple App Store / Google Play.\n\n'
+                    '• Unlimited active cooling-off vaults (removes 5-vault Free Pilot limit)\n'
+                    '• On-device StoreKit / Google Play purchase verification\n'
+                    '• Zero recurring subscription fees',
           style: TidnbTheme.monoStyle(
             fontSize: 12,
             color: TidnbColors.offWhite,
@@ -185,6 +297,39 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ),
           ),
+          if (!isPro)
+            ElevatedButton(
+              key: const Key('confirm_unlock_pro_button'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: TidnbColors.electricLime,
+                foregroundColor: TidnbColors.obsidian,
+              ),
+              onPressed: () async {
+                Navigator.of(ctx).pop();
+                HapticFeedback.heavyImpact();
+                final success = await widget.controller.unlockProLifetime();
+                if (!mounted) return;
+                messenger.clearSnackBars();
+                messenger.showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      success
+                          ? 'TIDNB Pro Lifetime Unlocked! Welcome to financial self-defense.'
+                          : 'Unable to complete purchase. Please try again.',
+                    ),
+                    backgroundColor: TidnbColors.surfaceElevated,
+                  ),
+                );
+              },
+              child: Text(
+                'UNLOCK — ${widget.controller.proPriceLabel}',
+                style: TidnbTheme.monoStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w900,
+                  color: TidnbColors.obsidian,
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -241,10 +386,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const _SectionTitle(title: '02 // MEMBERSHIP & LICENSING'),
               const SizedBox(height: 8),
               _LicensingCard(
+                isPro: widget.controller.isPro,
+                priceLabel: widget.controller.proPriceLabel,
                 onUpgrade: () => _showProDialog(context),
-                onRestore: () {
+                onRestore: () async {
                   HapticFeedback.lightImpact();
-                  ScaffoldMessenger.of(context).showSnackBar(
+                  final messenger = ScaffoldMessenger.of(context);
+                  messenger.showSnackBar(
                     const SnackBar(
                       content: Text(
                         'Checking on-device store receipt cache...',
@@ -252,6 +400,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       backgroundColor: TidnbColors.surfaceElevated,
                     ),
                   );
+                  final result = await widget.controller.restoreProPurchases();
+                  if (mounted) {
+                    messenger.showSnackBar(
+                      SnackBar(
+                        content: Text(result.message),
+                        backgroundColor: result.isRestored
+                            ? TidnbColors.electricLime.withValues(alpha: 0.2)
+                            : TidnbColors.surfaceElevated,
+                      ),
+                    );
+                  }
                 },
               ),
               const SizedBox(height: 24),
@@ -260,6 +419,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const _SectionTitle(title: '03 // DATA SOVEREIGNTY'),
               const SizedBox(height: 8),
               _DataPortabilityCard(
+                key: _dataPortabilityKey,
                 onExportJson: _handleExportJson,
                 onExportCsv: _handleExportCsv,
                 onImportJson: () => _openImportSheet(context),
@@ -273,12 +433,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 enabled: widget.controller.dailyCheckInEnabled,
                 hour: widget.controller.checkInHour,
                 minute: widget.controller.checkInMinute,
-                onToggle: (val) {
+                onToggle: (val) async {
                   HapticFeedback.lightImpact();
-                  widget.controller.toggleDailyCheckIn(val);
+                  final messenger = ScaffoldMessenger.of(context);
+                  final granted = await widget.controller.toggleDailyCheckIn(
+                    val,
+                  );
+                  if (!mounted) return;
+                  if (val && !granted) {
+                    messenger.clearSnackBars();
+                    messenger.showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'Notification permission denied in OS Settings. Enable alerts to schedule check-ins.',
+                        ),
+                        backgroundColor: TidnbColors.surfaceElevated,
+                      ),
+                    );
+                  }
                 },
                 onPickTime: () async {
                   HapticFeedback.lightImpact();
+                  final messenger = ScaffoldMessenger.of(context);
                   final picked = await showTimePicker(
                     context: context,
                     initialTime: TimeOfDay(
@@ -286,10 +462,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       minute: widget.controller.checkInMinute,
                     ),
                   );
-                  if (picked != null) {
-                    widget.controller.setCheckInTime(
-                      hour: picked.hour,
-                      minute: picked.minute,
+                  if (picked == null || !mounted) return;
+                  final granted = await widget.controller.setCheckInTime(
+                    hour: picked.hour,
+                    minute: picked.minute,
+                  );
+                  if (!mounted) return;
+                  if (!granted) {
+                    messenger.clearSnackBars();
+                    messenger.showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'Notification permission denied in OS Settings. Enable alerts to schedule check-ins.',
+                        ),
+                        backgroundColor: TidnbColors.surfaceElevated,
+                      ),
                     );
                   }
                 },
@@ -580,18 +767,31 @@ class _MetricRow extends StatelessWidget {
 }
 
 class _LicensingCard extends StatelessWidget {
-  const _LicensingCard({required this.onUpgrade, required this.onRestore});
+  const _LicensingCard({
+    required this.isPro,
+    required this.priceLabel,
+    required this.onUpgrade,
+    required this.onRestore,
+  });
 
+  final bool isPro;
+  final String priceLabel;
   final VoidCallback onUpgrade;
   final VoidCallback onRestore;
 
   @override
   Widget build(BuildContext context) {
+    final badgeColor = isPro
+        ? TidnbColors.electricLime
+        : TidnbColors.amberWarning;
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: TidnbColors.surface,
-        border: Border.all(color: TidnbColors.border),
+        border: Border.all(
+          color: isPro ? TidnbColors.electricLime : TidnbColors.border,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -611,16 +811,16 @@ class _LicensingCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: TidnbColors.amberWarning.withValues(alpha: 0.15),
-                  border: Border.all(color: TidnbColors.amberWarning),
+                  color: badgeColor.withValues(alpha: 0.15),
+                  border: Border.all(color: badgeColor),
                   borderRadius: BorderRadius.circular(2),
                 ),
                 child: Text(
-                  'FREE PILOT',
+                  isPro ? 'PRO LIFETIME [ACTIVE]' : 'FREE PILOT',
                   style: TidnbTheme.monoStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w800,
-                    color: TidnbColors.amberWarning,
+                    color: badgeColor,
                   ),
                 ),
               ),
@@ -628,7 +828,9 @@ class _LicensingCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'Active Vault Limit: 5 items concurrent.\nUpgrade once for lifetime unlimited vaults and PDF exports.',
+            isPro
+                ? 'Unlimited active cooling-off vaults.\nStoreKit / Google Play receipt verified locally.'
+                : 'Active Vault Limit: 5 items concurrent.\nUpgrade once for lifetime unlimited vaults.',
             style: TidnbTheme.monoStyle(
               fontSize: 11,
               color: TidnbColors.mutedText,
@@ -641,8 +843,15 @@ class _LicensingCard extends StatelessWidget {
             child: ElevatedButton(
               key: const Key('unlock_pro_button'),
               style: ElevatedButton.styleFrom(
-                backgroundColor: TidnbColors.electricLime,
-                foregroundColor: TidnbColors.obsidian,
+                backgroundColor: isPro
+                    ? TidnbColors.surface
+                    : TidnbColors.electricLime,
+                foregroundColor: isPro
+                    ? TidnbColors.electricLime
+                    : TidnbColors.obsidian,
+                side: isPro
+                    ? const BorderSide(color: TidnbColors.electricLime)
+                    : null,
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(2),
@@ -650,11 +859,15 @@ class _LicensingCard extends StatelessWidget {
               ),
               onPressed: onUpgrade,
               child: Text(
-                'UNLOCK PRO LIFETIME — ₹1,999',
+                isPro
+                    ? 'PRO STATUS VERIFIED ✓'
+                    : 'UNLOCK PRO LIFETIME — $priceLabel',
                 style: TidnbTheme.monoStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w900,
-                  color: TidnbColors.obsidian,
+                  color: isPro
+                      ? TidnbColors.electricLime
+                      : TidnbColors.obsidian,
                   letterSpacing: 0.8,
                 ),
               ),
@@ -806,6 +1019,7 @@ class _NotificationScheduleCard extends StatelessWidget {
 
 class _DataPortabilityCard extends StatelessWidget {
   const _DataPortabilityCard({
+    super.key,
     required this.onExportJson,
     required this.onExportCsv,
     required this.onImportJson,
@@ -1112,7 +1326,7 @@ class _RecalibrateBaselineSheetState extends State<_RecalibrateBaselineSheet> {
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate() || _saving) return;
+    if (!(_formKey.currentState?.validate() ?? false) || _saving) return;
     setState(() => _saving = true);
 
     final income = double.parse(_incomeController.text.trim());
@@ -1163,7 +1377,9 @@ class _RecalibrateBaselineSheetState extends State<_RecalibrateBaselineSheet> {
               TextFormField(
                 key: const Key('recalibrate_income_field'),
                 controller: _incomeController,
-                keyboardType: TextInputType.number,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 style: TidnbTheme.monoStyle(fontSize: 14),
                 decoration: const InputDecoration(
                   labelText: 'MONTHLY TAKE-HOME INCOME (₹)',
@@ -1171,7 +1387,7 @@ class _RecalibrateBaselineSheetState extends State<_RecalibrateBaselineSheet> {
                 ),
                 validator: (val) {
                   final parsed = double.tryParse(val?.trim() ?? '');
-                  if (parsed == null || parsed <= 0) {
+                  if (parsed == null || !parsed.isFinite || parsed <= 0) {
                     return 'Enter valid income';
                   }
                   return null;
@@ -1181,7 +1397,9 @@ class _RecalibrateBaselineSheetState extends State<_RecalibrateBaselineSheet> {
               TextFormField(
                 key: const Key('recalibrate_commitments_field'),
                 controller: _commitmentsController,
-                keyboardType: TextInputType.number,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 style: TidnbTheme.monoStyle(fontSize: 14),
                 decoration: const InputDecoration(
                   labelText: 'FIXED MONTHLY COMMITMENTS (₹)',
@@ -1189,7 +1407,7 @@ class _RecalibrateBaselineSheetState extends State<_RecalibrateBaselineSheet> {
                 ),
                 validator: (val) {
                   final parsed = double.tryParse(val?.trim() ?? '');
-                  if (parsed == null || parsed < 0) {
+                  if (parsed == null || !parsed.isFinite || parsed < 0) {
                     return 'Enter valid commitments';
                   }
                   return null;
@@ -1199,7 +1417,9 @@ class _RecalibrateBaselineSheetState extends State<_RecalibrateBaselineSheet> {
               TextFormField(
                 key: const Key('recalibrate_free_hours_field'),
                 controller: _freeHoursController,
-                keyboardType: TextInputType.number,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 style: TidnbTheme.monoStyle(fontSize: 14),
                 decoration: const InputDecoration(
                   labelText: 'FREE HOURS PER WEEK',
@@ -1207,8 +1427,11 @@ class _RecalibrateBaselineSheetState extends State<_RecalibrateBaselineSheet> {
                 ),
                 validator: (val) {
                   final parsed = double.tryParse(val?.trim() ?? '');
-                  if (parsed == null || parsed < 0) {
-                    return 'Enter valid hours';
+                  if (parsed == null ||
+                      !parsed.isFinite ||
+                      parsed < 0 ||
+                      parsed > 168) {
+                    return 'Enter realistic free hours (0–168)';
                   }
                   return null;
                 },

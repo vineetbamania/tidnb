@@ -12,9 +12,16 @@ import '../home/widgets/verdict_stamp_badge.dart';
 /// 2. Two Quick Taps: Realistic Usage Frequency + Payment Mode (+ optional Category)
 /// 3. Instant Verdict Stamp with haptic feedback before locking into vault.
 class LogUrgeSheet extends StatefulWidget {
-  const LogUrgeSheet({super.key, required this.controller});
+  const LogUrgeSheet({
+    super.key,
+    required this.controller,
+    this.initialTitle,
+    this.initialSourceUrl,
+  });
 
   final TidnbController controller;
+  final String? initialTitle;
+  final String? initialSourceUrl;
 
   @override
   State<LogUrgeSheet> createState() => _LogUrgeSheetState();
@@ -22,8 +29,14 @@ class LogUrgeSheet extends StatefulWidget {
 
 class _LogUrgeSheetState extends State<LogUrgeSheet> {
   final _formKey = GlobalKey<FormState>();
-  final _titleController = TextEditingController();
+  late final TextEditingController _titleController;
   final _priceController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _titleController = TextEditingController(text: widget.initialTitle ?? '');
+  }
 
   UsageFrequency _usage = UsageFrequency.weekends;
   PaymentMode _paymentMode = PaymentMode.cashUpi;
@@ -40,23 +53,31 @@ class _LogUrgeSheetState extends State<LogUrgeSheet> {
   }
 
   Future<void> _lockIntoVault() async {
-    if (!_formKey.currentState!.validate() || _saving) return;
+    if (!(_formKey.currentState?.validate() ?? false) || _saving) return;
+    if (widget.controller.isVaultLimitReached) return;
     setState(() => _saving = true);
 
-    final item = await widget.controller.logUrge(
-      title: _titleController.text.trim(),
-      price: double.parse(_priceController.text.trim()),
-      usageFrequency: _usage,
-      paymentMode: _paymentMode,
-      category: _category,
-    );
+    try {
+      final item = await widget.controller.logUrge(
+        title: _titleController.text.trim(),
+        price: double.parse(_priceController.text.trim()),
+        usageFrequency: _usage,
+        paymentMode: _paymentMode,
+        category: _category,
+        sourceUrl: widget.initialSourceUrl,
+      );
 
-    if (!mounted) return;
-    HapticFeedback.heavyImpact();
-    setState(() {
-      _lockedResult = item;
-      _saving = false;
-    });
+      if (!mounted) return;
+      HapticFeedback.heavyImpact();
+      setState(() {
+        _lockedResult = item;
+        _saving = false;
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() => _saving = false);
+      }
+    }
   }
 
   @override
@@ -71,13 +92,141 @@ class _LogUrgeSheetState extends State<LogUrgeSheet> {
       ),
       child: SafeArea(
         top: false,
-        child: _lockedResult != null
-            ? _InstantVerdictView(
-                item: _lockedResult!,
+        child: ListenableBuilder(
+          listenable: widget.controller,
+          builder: (context, _) {
+            final lockedResult = _lockedResult;
+            if (lockedResult != null) {
+              return _InstantVerdictView(
+                item: lockedResult,
                 onDone: () => Navigator.of(context).pop(),
-              )
-            : _buildForm(context),
+              );
+            }
+            if (widget.controller.isVaultLimitReached) {
+              return _buildVaultLimitView(context);
+            }
+            return _buildForm(context);
+          },
+        ),
       ),
+    );
+  }
+
+  Widget _buildVaultLimitView(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              '⚠️ ACTIVE VAULT LIMIT (5/5)',
+              style: TidnbTheme.monoStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w900,
+                color: TidnbColors.amberWarning,
+                letterSpacing: 1.2,
+              ),
+            ),
+            IconButton(
+              onPressed: () => Navigator.of(context).pop(),
+              icon: const Icon(Icons.close, size: 20),
+              color: TidnbColors.mutedText,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: TidnbColors.amberWarning.withValues(alpha: 0.1),
+            border: Border.all(color: TidnbColors.amberWarning),
+            borderRadius: BorderRadius.circular(2),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'FREE PILOT VAULT CAPACITY FULL',
+                style: TidnbTheme.monoStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  color: TidnbColors.amberWarning,
+                  letterSpacing: 0.5,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'The Free Pilot tier permits up to 5 concurrent cooling-off vaults.\n\n'
+                'You currently have 5 active impulses locked. Defeat or kill an urge to free a vault slot, or unlock TIDNB Pro Lifetime for unlimited vaults forever.',
+                style: TidnbTheme.monoStyle(
+                  fontSize: 11,
+                  color: TidnbColors.offWhite,
+                  letterSpacing: 0.3,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        SizedBox(
+          width: double.infinity,
+          child: ElevatedButton(
+            key: const Key('limit_unlock_pro_button'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: TidnbColors.electricLime,
+              foregroundColor: TidnbColors.obsidian,
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            onPressed: () async {
+              HapticFeedback.heavyImpact();
+              final success = await widget.controller.unlockProLifetime();
+              if (context.mounted && success) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                      'TIDNB Pro Lifetime Unlocked! Vault capacity is now unlimited.',
+                    ),
+                    backgroundColor: TidnbColors.surfaceElevated,
+                  ),
+                );
+              }
+            },
+            child: Text(
+              'UNLOCK PRO LIFETIME — ${widget.controller.proPriceLabel}',
+              style: TidnbTheme.monoStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w900,
+                color: TidnbColors.obsidian,
+                letterSpacing: 0.8,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Center(
+          child: TextButton(
+            key: const Key('limit_view_vaults_button'),
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(
+              'VIEW ACTIVE VAULTS IN DECK ➔',
+              style: TidnbTheme.monoStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+                color: TidnbColors.mutedText,
+                letterSpacing: 0.8,
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -111,6 +260,46 @@ class _LogUrgeSheetState extends State<LogUrgeSheet> {
               ],
             ),
             const SizedBox(height: 16),
+            if (widget.initialSourceUrl != null) ...[
+              Container(
+                key: const Key('sanitized_share_badge'),
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
+                margin: const EdgeInsets.only(bottom: 12),
+                decoration: BoxDecoration(
+                  color: TidnbColors.obsidian,
+                  border: Border.all(color: TidnbColors.electricLime),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'LINK SANITIZED • TRACKERS STRIPPED',
+                      style: TidnbTheme.monoStyle(
+                        fontSize: 9,
+                        fontWeight: FontWeight.w800,
+                        color: TidnbColors.electricLime,
+                        letterSpacing: 0.9,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      widget.initialSourceUrl ?? '',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TidnbTheme.monoStyle(
+                        fontSize: 10,
+                        color: TidnbColors.mutedText,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             TextFormField(
               key: const Key('urge_title_field'),
               controller: _titleController,
@@ -139,7 +328,9 @@ class _LogUrgeSheetState extends State<LogUrgeSheet> {
               ),
               validator: (v) {
                 final val = double.tryParse(v?.trim() ?? '');
-                if (val == null || val <= 0) return 'Enter a valid price';
+                if (val == null || !val.isFinite || val <= 0) {
+                  return 'Enter a valid price';
+                }
                 return null;
               },
             ),
@@ -355,17 +546,17 @@ class _InstantVerdictView extends StatelessWidget {
                 item.verdict.shortReason,
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
-              if (item.verdict == VerdictStamp.dustCollector &&
-                  item.estimatedCostPerUse != null) ...[
-                const SizedBox(height: 6),
-                Text(
-                  'Cost per outing: ${CurrencyFormatter.formatExact(item.estimatedCostPerUse!)}',
-                  style: TidnbTheme.monoStyle(
-                    fontSize: 12,
-                    color: TidnbColors.amberWarning,
+              if (item.verdict == VerdictStamp.dustCollector)
+                if (item.estimatedCostPerUse case final double costPerUse) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    'Cost per outing: ${CurrencyFormatter.formatExact(costPerUse)}',
+                    style: TidnbTheme.monoStyle(
+                      fontSize: 12,
+                      color: TidnbColors.amberWarning,
+                    ),
                   ),
-                ),
-              ],
+                ],
             ],
           ),
         ),

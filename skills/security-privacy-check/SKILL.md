@@ -29,23 +29,24 @@ git grep -in "socket" lib/domain/ || echo "No network sockets in domain."
 
 ### Step 2: Audit URL Sanitization in Share Sheet Inputs
 When a user shares a product link from Amazon, Flipkart, or a browser:
-- All tracking parameters (`utm_source`, `utm_medium`, `aff_id`, `tag`, `ref_`) must be stripped before processing.
-- Only HTTPS protocols are permitted.
+- All tracking parameters (`utm_*`, `pf_rd_*`, `pd_rd_*`, `aff_id`, `tag`, `ref_`, `fbclid`, `gclid`, etc.) must be stripped before processing.
+- Only `https://` protocols are permitted.
 
 ### Step 3: SQLite Sandbox Boundary Audit
 Verify database files are written strictly to internal application sandboxes:
-- Android: `/data/data/<package>/databases/tidnb.db` (never `Environment.getExternalStorageDirectory()`).
-- iOS: `ApplicationSupportDirectory` or designated App Group container (`group.com.tidnb.app`).
-- Confirm Android Auto Backup rules exclude unencrypted financial baselines if needed.
+- Android: `/data/data/com.tidnb.tidnb/databases/tidnb.db` (never `Environment.getExternalStorageDirectory()`).
+- iOS: `ApplicationSupportDirectory` or designated App Group container (`group.com.tidnb.tidnb`).
+- Confirm Android Auto Backup & Device Transfer rules exclude unencrypted financial baselines (`android:allowBackup="false"`, `android:fullBackupContent="false"`, and `android:dataExtractionRules="@xml/tidnb_data_extraction_rules"`).
 
 ### Step 4: Platform Permission Audit
 Review declared permissions:
 - **Android (`android/app/src/main/AndroidManifest.xml`):**
-  - No `READ_EXTERNAL_STORAGE` or `WRITE_EXTERNAL_STORAGE` permissions.
-  - No `ACCESS_FINE_LOCATION` or contacts permissions.
-- **iOS (`ios/Runner/Info.plist`):**
+  - No `READ_EXTERNAL_STORAGE`, `ACCESS_FINE_LOCATION`, or contacts permissions.
+  - `WRITE_EXTERNAL_STORAGE` is only permitted with `android:maxSdkVersion="29"` for legacy Android API <= 29 gallery export via `gal` (Trophy Brag Card PNG saves); Android 10+ uses scoped MediaStore without storage permissions.
+- **iOS (`ios/Runner/Info.plist` & Extensions):**
   - No `NSUserTrackingUsageDescription` (no IDFA tracking).
-  - Apple Privacy Manifest (`PrivacyInfo.xcprivacy`) must declare zero cross-app tracking domains.
+  - `NSPhotoLibraryAddUsageDescription` (and `NSPhotoLibraryUsageDescription` for `gal` PhotoKit symbol compatibility; add-only saves at runtime).
+  - Apple Privacy Manifest (`PrivacyInfo.xcprivacy`) on `Runner`, `TidnbWidgetsExtension`, and `TidnbShareExtension` must declare `NSPrivacyTracking = false`, zero tracking domains, and `NSPrivacyAccessedAPICategoryUserDefaults`.
 
 ### Step 5: Affiliate Hook Privacy Check
 When displaying "Rent Before You Regret" links:

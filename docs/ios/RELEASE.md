@@ -6,38 +6,35 @@ This guide details the procedure for signing, building, and deploying TIDNB to T
 
 ## 1. Prerequisites
 
-- macOS with Xcode 15+ installed.
+- macOS with Xcode 16+ installed.
 - Active Apple Developer Account with Admin or App Manager role.
-- CocoaPods (`pod --version`).
-- Fastlane (recommended for automated CI deployment).
+- Flutter Swift Package Manager enabled (default; no `Podfile` / CocoaPods workspace setup required).
 
 ---
 
 ## 2. Code Signing & Provisioning
 
-1. Ensure Bundle Identifier is configured (e.g., `com.tidnb.app`).
-2. App IDs required in Apple Developer Portal:
-   - `com.tidnb.app` (Main App)
-   - `com.tidnb.app.ShareExtension` (Share Sheet Extension)
-3. App Group:
-   - `group.com.tidnb.app` enabled on both App IDs.
-4. Download and install distribution certificates and provisioning profiles.
+1. Bundle Identifiers:
+   - `com.tidnb.tidnb` (Main App — `Runner`)
+   - `com.tidnb.tidnb.TidnbWidgets` (WidgetKit Extension — `TidnbWidgetsExtension`)
+   - `com.tidnb.tidnb.TidnbShareExtension` (Share Sheet Extension — `TidnbShareExtension`)
+2. App Group:
+   - `group.com.tidnb.tidnb` enabled on all three App IDs and entitlements files.
+3. All three targets automatically synchronize `MARKETING_VERSION` (`$(FLUTTER_BUILD_NAME)`) and `CURRENT_PROJECT_VERSION` (`$(FLUTTER_BUILD_NUMBER)`) and embed `PrivacyInfo.xcprivacy`.
+4. Download and install distribution certificates and provisioning profiles in Xcode.
 
 ---
 
 ## 3. Pre-flight Verification
 
-Run the test suite and static analysis:
+Run the full sanity suite:
 ```bash
-flutter analyze
-flutter test
+./scripts/verify_sanity.sh
 ```
 
-Update CocoaPods dependencies:
+Verify headless iOS compilation cleanly:
 ```bash
-cd ios
-pod install --repo-update
-cd ..
+flutter build ios --no-codesign
 ```
 
 ---
@@ -50,8 +47,8 @@ flutter build ipa --release --export-options-plist=ios/ExportOptions.plist
 ```
 
 Or archive via Xcode:
-1. Open `ios/Runner.xcworkspace` in Xcode.
-2. Select target **Runner** and generic iOS device.
+1. Open `ios/Runner.xcodeproj` in Xcode.
+2. Select target **Runner** and **Any iOS Device (arm64)**.
 3. Select **Product > Archive**.
 4. In the Organizer, validate and distribute to **App Store Connect / TestFlight**.
 
@@ -59,9 +56,9 @@ Or archive via Xcode:
 
 ## 5. App Store Review Checklist
 
-- [ ] **Privacy Nutrition Labels:** Select "Data Not Collected". All financial baselines and urges remain strictly on-device in local SQLite storage.
+- [ ] **Privacy Nutrition Labels:** Select "Data Not Collected". Verify `PrivacyInfo.xcprivacy` is included in `Runner`, `TidnbWidgetsExtension`, and `TidnbShareExtension`.
 - [ ] **App Tracking Transparency:** Not required (no third-party ad tracking).
-- [ ] **In-App Purchases:** Configure the one-time "TIDNB Pro Lifetime Unlock" non-consumable product in App Store Connect.
+- [ ] **In-App Purchases:** Configure the non-consumable `tidnb_pro_lifetime` product in App Store Connect.
 - [ ] **Screenshots:** Editorial, high-contrast brutalist mockups highlighting:
   - Surface 1: Clean Home Screen with Freedom Days
   - Surface 3: 15-Second Logging & Verdict Stamp

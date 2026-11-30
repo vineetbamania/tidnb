@@ -25,9 +25,12 @@ class HeroMetricHeader extends StatelessWidget {
         ? 'FREEDOM DAYS EARNED'
         : 'TOTAL SAVED THIS MONTH';
 
-    final formattedDays = freedomDays >= 10
-        ? '+${freedomDays.round()} Days'
-        : '+${freedomDays.toStringAsFixed(1)} Days';
+    final safeFreedomDays = (freedomDays.isFinite && freedomDays > 0)
+        ? freedomDays
+        : 0.0;
+    final formattedDays = safeFreedomDays >= 10
+        ? '+${safeFreedomDays.round()} Days'
+        : '+${safeFreedomDays.toStringAsFixed(1)} Days';
 
     final metricValue = showFreedomDays
         ? formattedDays

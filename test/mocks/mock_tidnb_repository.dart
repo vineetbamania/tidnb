@@ -220,4 +220,26 @@ class MockTidnbRepository extends TidnbRepository {
   @override
   Future<List<String>> getCleanDayKeys() async =>
       mockCleanDays.toList()..sort();
+
+  @override
+  Future<bool> importJsonBackup(String jsonStr) async {
+    final parsed = TidnbRepository.parseJsonBackup(jsonStr);
+    if (parsed == null) return false;
+
+    if (parsed.baseline case final UserBaseline restoredBaseline) {
+      mockBaseline = restoredBaseline;
+    }
+    if (parsed.hasUrgesKey) {
+      mockUrges
+        ..clear()
+        ..addAll(parsed.urges);
+    }
+    if (parsed.hasCleanDaysKey) {
+      mockCleanDays.clear();
+      for (final dt in parsed.cleanDays) {
+        mockCleanDays.add(DateFormat('yyyy-MM-dd').format(dt));
+      }
+    }
+    return true;
+  }
 }

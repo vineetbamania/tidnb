@@ -19,6 +19,7 @@ class CurrencyFormatter {
   /// Formats large amounts compactly (Lakhs/Crores) for tight editorial spaces.
   /// Example: `180000` -> `₹1.8L`, `42500` -> `₹42,500`.
   static String formatCompact(double amount) {
+    if (amount.isNaN || amount.isInfinite) return '₹0';
     if (amount >= 10000000) {
       final crores = amount / 10000000;
       return '₹${_trimTrailingZero(crores)}Cr';

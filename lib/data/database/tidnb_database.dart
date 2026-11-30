@@ -15,13 +15,14 @@ class TidnbDatabase {
   static const int _schemaVersion = 2;
 
   Future<Database> get database async {
-    if (_db != null && _db!.isOpen) return _db!;
+    final existing = _db;
+    if (existing != null && existing.isOpen) return existing;
 
     final factory = _factory ?? databaseFactory;
     final path =
         _customPath ?? p.join(await factory.getDatabasesPath(), 'tidnb.db');
 
-    _db = await factory.openDatabase(
+    final opened = await factory.openDatabase(
       path,
       options: OpenDatabaseOptions(
         version: _schemaVersion,
@@ -29,7 +30,8 @@ class TidnbDatabase {
         onUpgrade: _onUpgrade,
       ),
     );
-    return _db!;
+    _db = opened;
+    return opened;
   }
 
   Future<void> _onCreate(Database db, int version) async {
@@ -92,8 +94,9 @@ class TidnbDatabase {
   }
 
   Future<void> close() async {
-    if (_db != null && _db!.isOpen) {
-      await _db!.close();
+    final existing = _db;
+    if (existing != null && existing.isOpen) {
+      await existing.close();
       _db = null;
     }
   }

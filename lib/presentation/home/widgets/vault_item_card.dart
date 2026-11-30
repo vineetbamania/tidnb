@@ -78,17 +78,18 @@ class VaultItemCard extends StatelessWidget {
                     ),
                   ),
                 ],
-                if (item.verdict == VerdictStamp.dustCollector &&
-                    item.estimatedCostPerUse != null) ...[
-                  const SizedBox(height: 10),
-                  Text(
-                    'EST. COST PER USE: ${CurrencyFormatter.formatExact(item.estimatedCostPerUse!)} / OUTING — CONSIDER RENTING FIRST',
-                    style: TidnbTheme.monoStyle(
-                      fontSize: 11,
-                      color: TidnbColors.amberWarning,
+                if (item.verdict == VerdictStamp.dustCollector)
+                  if (item.estimatedCostPerUse
+                      case final double costPerUse) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      'EST. COST PER USE: ${CurrencyFormatter.formatExact(costPerUse)} / OUTING — CONSIDER RENTING FIRST',
+                      style: TidnbTheme.monoStyle(
+                        fontSize: 11,
+                        color: TidnbColors.amberWarning,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
                 const SizedBox(height: 20),
                 SizedBox(
                   width: double.infinity,
@@ -200,13 +201,13 @@ class VaultItemCard extends StatelessWidget {
                     letterSpacing: 0.8,
                   ),
                 ),
-                if (onIncrementCraving != null) ...[
+                if (onIncrementCraving case final VoidCallback incrementCb) ...[
                   const SizedBox(height: 6),
                   InkWell(
                     key: Key('craving_button_${item.id}'),
                     onTap: () {
                       HapticFeedback.lightImpact();
-                      onIncrementCraving!();
+                      incrementCb();
                     },
                     child: Container(
                       padding: const EdgeInsets.symmetric(

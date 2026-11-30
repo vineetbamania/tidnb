@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tidnb/core/utils/currency_formatter.dart';
 import 'package:tidnb/domain/models/user_baseline.dart';
 
 import '../helpers/test_fixtures.dart';
@@ -39,6 +40,24 @@ void main() {
       expect(zeroBaseline.freedomDaysFor(0), 0.0);
     });
 
+    test('handles NaN and Infinity fields safely without propagating non-finite values', () {
+      final brokenBaseline = UserBaseline(
+        monthlyTakeHome: double.nan,
+        fixedCommitments: double.infinity,
+        freeHoursPerWeek: double.nan,
+        updatedAt: DateTime(2026, 1, 1),
+      );
+
+      expect(brokenBaseline.disposableCashFlow, 0.0);
+      expect(brokenBaseline.hourlyLifeEnergyRate, 0.0);
+      expect(brokenBaseline.dailyWalkAwayRate, 0.0);
+      expect(brokenBaseline.freedomDaysFor(50000), 0.0);
+
+      final validBaseline = TestFixtures.standardBaseline();
+      expect(validBaseline.freedomDaysFor(double.nan), 0.0);
+      expect(validBaseline.freedomDaysFor(double.infinity), 0.0);
+    });
+
     test('serializes toMap and deserializes fromMap correctly', () {
       final baseline = TestFixtures.standardBaseline();
       final map = baseline.toMap();
@@ -55,5 +74,21 @@ void main() {
       expect(restored.freeHoursPerWeek, baseline.freeHoursPerWeek);
       expect(restored.updatedAt, baseline.updatedAt);
     });
+
+    test(
+      'CurrencyFormatter handles non-finite values and compact scales safely',
+      () {
+        expect(CurrencyFormatter.formatExact(double.nan), '₹0');
+        expect(CurrencyFormatter.formatExact(double.infinity), '₹0');
+        expect(CurrencyFormatter.formatCompact(double.nan), '₹0');
+        expect(CurrencyFormatter.formatCompact(double.infinity), '₹0');
+        expect(CurrencyFormatter.formatCompact(double.negativeInfinity), '₹0');
+        expect(CurrencyFormatter.formatCompact(15000000), '₹1.5Cr');
+        expect(CurrencyFormatter.formatCompact(20000000), '₹2Cr');
+        expect(CurrencyFormatter.formatCompact(250000), '₹2.5L');
+        expect(CurrencyFormatter.formatCompact(5500), '₹5,500');
+        expect(CurrencyFormatter.formatCompact(-5500), '-₹5,500');
+      },
+    );
   });
 }

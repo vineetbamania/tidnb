@@ -45,7 +45,16 @@ class TidnbEngine {
     DateTime? now,
   }) {
     final timestamp = now ?? DateTime.now();
-    final safePrice = math.max(0.0, price);
+    final safePrice = price.isFinite ? math.max(0.0, price) : 0.0;
+    final safeFreeHours = baseline.freeHoursPerWeek.isFinite
+        ? math.max(0.0, baseline.freeHoursPerWeek)
+        : 0.0;
+    final safeTakeHome = baseline.monthlyTakeHome.isFinite
+        ? math.max(0.0, baseline.monthlyTakeHome)
+        : 0.0;
+    final safeFixedCommitments = baseline.fixedCommitments.isFinite
+        ? math.max(0.0, baseline.fixedCommitments)
+        : 0.0;
 
     // 1. Estimated 12-month EMI (0% or baseline principal / 12)
     final double? monthlyEmi = paymentMode == PaymentMode.emi
@@ -55,7 +64,7 @@ class TidnbEngine {
     // 2. Realistic annual uses calibrated by free leisure hours & usage frequency
     final annualUses = _estimateAnnualUses(
       usageFrequency: usageFrequency,
-      freeHoursPerWeek: baseline.freeHoursPerWeek,
+      freeHoursPerWeek: safeFreeHours,
       isHobbyAsset: category.isHobbyAsset,
     );
     final costPerUse = annualUses > 0 ? safePrice / annualUses : safePrice;
@@ -86,9 +95,8 @@ class TidnbEngine {
 
     final isEmiTrap =
         monthlyEmi != null &&
-        baseline.monthlyTakeHome > 0 &&
-        ((baseline.fixedCommitments + monthlyEmi) >
-                0.45 * baseline.monthlyTakeHome ||
+        safeTakeHome > 0 &&
+        ((safeFixedCommitments + monthlyEmi) > 0.45 * safeTakeHome ||
             (baseline.disposableCashFlow <= 0 ||
                 monthlyEmi > 0.25 * baseline.disposableCashFlow));
 

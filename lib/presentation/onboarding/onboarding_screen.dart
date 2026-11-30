@@ -31,7 +31,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate() || _submitting) return;
+    if (!(_formKey.currentState?.validate() ?? false) || _submitting) return;
     setState(() => _submitting = true);
 
     final income = double.parse(_incomeController.text.trim());
@@ -89,7 +89,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   hint: 'e.g. 120000',
                   validator: (val) {
                     final parsed = double.tryParse(val?.trim() ?? '');
-                    if (parsed == null || parsed <= 0) {
+                    if (parsed == null || !parsed.isFinite || parsed <= 0) {
                       return 'Enter your monthly take-home income';
                     }
                     return null;
@@ -103,7 +103,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   hint: 'Rent, existing EMIs, non-negotiable bills',
                   validator: (val) {
                     final parsed = double.tryParse(val?.trim() ?? '');
-                    if (parsed == null || parsed < 0) {
+                    if (parsed == null || !parsed.isFinite || parsed < 0) {
                       return 'Enter 0 or your fixed monthly bills';
                     }
                     return null;
@@ -117,7 +117,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   hint: 'e.g. 8',
                   validator: (val) {
                     final parsed = double.tryParse(val?.trim() ?? '');
-                    if (parsed == null || parsed < 0 || parsed > 168) {
+                    if (parsed == null ||
+                        !parsed.isFinite ||
+                        parsed < 0 ||
+                        parsed > 168) {
                       return 'Enter realistic free hours (0–168)';
                     }
                     return null;

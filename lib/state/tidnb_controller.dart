@@ -4,7 +4,9 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/services/home_widget_service.dart';
+import '../core/services/notification_schedule_service.dart';
 import '../core/services/pdf_slip_generator.dart';
+import '../core/services/pro_licensing_service.dart';
 import '../data/repositories/tidnb_repository.dart';
 import '../domain/engine/tidnb_engine.dart';
 import '../domain/models/ghost_portfolio.dart';
@@ -18,13 +20,20 @@ class TidnbController extends ChangeNotifier {
     TidnbRepository? repository,
     TidnbEngine? engine,
     HomeWidgetService? widgetService,
+    ProLicensingService? licensingService,
+    NotificationScheduleService? notificationService,
   }) : _repository = repository ?? TidnbRepository(),
        _engine = engine ?? const TidnbEngine(),
-       _widgetService = widgetService ?? const HomeWidgetService();
+       _widgetService = widgetService ?? const HomeWidgetService(),
+       _licensingService = licensingService ?? LocalProLicensingService(),
+       _notificationService =
+           notificationService ?? LocalNotificationScheduleService();
 
   final TidnbRepository _repository;
   final TidnbEngine _engine;
   final HomeWidgetService _widgetService;
+  final ProLicensingService _licensingService;
+  final NotificationScheduleService _notificationService;
 
   bool _isLoading = true;
   bool get isLoading => _isLoading;
@@ -72,24 +81,97 @@ class TidnbController extends ChangeNotifier {
   int _checkInMinute = 30;
   int get checkInMinute => _checkInMinute;
 
-  void toggleDailyCheckIn(bool enabled) {
+  /// Pro Lifetime Licensing (Module 8)
+  bool _isPro = false;
+  bool get isPro => _isPro;
+
+  String? _proReceiptToken;
+  String? get proReceiptToken => _proReceiptToken;
+
+  String? _proPriceLabel;
+  String get proPriceLabel => _proPriceLabel ?? '₹1,999';
+
+  /// Active vault concurrent limit: 5 for Free Pilot, unlimited for Pro Lifetime.
+  int get activeVaultLimit => _isPro ? 999999 : 5;
+  bool get isVaultLimitReached => !_isPro && _activeVaults.length >= 5;
+
+  Future<bool> toggleDailyCheckIn(bool enabled) async {
     _dailyCheckInEnabled = enabled;
     notifyListeners();
+    try {
+      final authorized = await _notificationService.saveAndSyncSchedule(
+        enabled: _dailyCheckInEnabled,
+        hour: _checkInHour,
+        minute: _checkInMinute,
+      );
+      if (enabled && !authorized) {
+        _dailyCheckInEnabled = false;
+        notifyListeners();
+      }
+      return authorized;
+    } catch (_) {
+      return true;
+    }
   }
 
-  void setCheckInTime({required int hour, required int minute}) {
-    _checkInHour = hour;
-    _checkInMinute = minute;
+  Future<bool> setCheckInTime({required int hour, required int minute}) async {
+    _checkInHour = hour.clamp(0, 23);
+    _checkInMinute = minute.clamp(0, 59);
     notifyListeners();
+    try {
+      final authorized = await _notificationService.saveAndSyncSchedule(
+        enabled: _dailyCheckInEnabled,
+        hour: _checkInHour,
+        minute: _checkInMinute,
+      );
+      if (_dailyCheckInEnabled && !authorized) {
+        _dailyCheckInEnabled = false;
+        notifyListeners();
+      }
+      return authorized;
+    } catch (_) {
+      return true;
+    }
   }
 
   Future<void> initialize({DateTime? now}) async {
     _isLoading = true;
     notifyListeners();
 
+    _licensingService.startListening(onProUnlocked: _handleExternalProUnlock);
+    _isPro = await _licensingService.isProUnlocked();
+    _proReceiptToken = await _licensingService.getCachedReceiptToken();
+
+    final schedule = await _notificationService.loadSchedule();
+    _dailyCheckInEnabled = schedule.enabled;
+    _checkInHour = schedule.hour;
+    _checkInMinute = schedule.minute;
+
+    await _drainPendingWidgetIncrements();
     await _repository.processBehavioralDecay(now: now);
     _baseline = await _repository.getBaseline();
     await _refreshData(now: now);
+
+    // Defer OS notification permission/schedule sync until onboarding baseline exists.
+    if (_baseline != null) {
+      _notificationService
+          .syncOsSchedule(
+            enabled: _dailyCheckInEnabled,
+            hour: _checkInHour,
+            minute: _checkInMinute,
+          )
+          .catchError((_) => true);
+    }
+
+    _licensingService
+        .fetchLocalizedPrice()
+        .then((price) {
+          if (price != null && price != _proPriceLabel) {
+            _proPriceLabel = price;
+            notifyListeners();
+          }
+        })
+        .catchError((_) {});
 
     _isLoading = false;
     notifyListeners();
@@ -100,14 +182,48 @@ class TidnbController extends ChangeNotifier {
     required double fixedCommitments,
     required double freeHoursPerWeek,
   }) async {
+    if (!monthlyTakeHome.isFinite || monthlyTakeHome < 0) {
+      throw ArgumentError.value(
+        monthlyTakeHome,
+        'monthlyTakeHome',
+        'Must be a finite non-negative amount.',
+      );
+    }
+    if (!fixedCommitments.isFinite || fixedCommitments < 0) {
+      throw ArgumentError.value(
+        fixedCommitments,
+        'fixedCommitments',
+        'Must be a finite non-negative amount.',
+      );
+    }
+    if (!freeHoursPerWeek.isFinite ||
+        freeHoursPerWeek < 0 ||
+        freeHoursPerWeek > 168) {
+      throw ArgumentError.value(
+        freeHoursPerWeek,
+        'freeHoursPerWeek',
+        'Must be a finite number between 0 and 168.',
+      );
+    }
+
     final updated = UserBaseline(
       monthlyTakeHome: monthlyTakeHome,
       fixedCommitments: fixedCommitments,
       freeHoursPerWeek: freeHoursPerWeek,
       updatedAt: DateTime.now(),
     );
+    final wasOnboarding = _baseline == null;
     await _repository.saveBaseline(updated);
     _baseline = updated;
+    if (wasOnboarding) {
+      _notificationService
+          .syncOsSchedule(
+            enabled: _dailyCheckInEnabled,
+            hour: _checkInHour,
+            minute: _checkInMinute,
+          )
+          .catchError((_) => true);
+    }
     await _refreshData();
     notifyListeners();
   }
@@ -127,6 +243,24 @@ class TidnbController extends ChangeNotifier {
     String? sourceUrl,
     DateTime? now,
   }) async {
+    final trimmedTitle = title.trim();
+    if (trimmedTitle.isEmpty) {
+      throw ArgumentError.value(title, 'title', 'Must not be empty.');
+    }
+    if (!price.isFinite || price <= 0) {
+      throw ArgumentError.value(
+        price,
+        'price',
+        'Must be a finite positive amount.',
+      );
+    }
+
+    if (isVaultLimitReached) {
+      throw StateError(
+        'Active vault limit reached (5/5). Free pilot tier permits up to 5 concurrent cooling-off vaults. Upgrade to Pro for unlimited vaults.',
+      );
+    }
+
     final currentBaseline = _baseline;
     if (currentBaseline == null) {
       throw StateError('UserBaseline must be set before logging urges.');
@@ -135,7 +269,7 @@ class TidnbController extends ChangeNotifier {
     final timestamp = now ?? DateTime.now();
     final evaluation = _engine.evaluate(
       baseline: currentBaseline,
-      title: title,
+      title: trimmedTitle,
       price: price,
       usageFrequency: usageFrequency,
       paymentMode: paymentMode,
@@ -146,7 +280,7 @@ class TidnbController extends ChangeNotifier {
 
     final item = UrgeItem(
       id: _generateId(timestamp),
-      title: title.trim(),
+      title: trimmedTitle,
       price: price,
       usageFrequency: usageFrequency,
       paymentMode: paymentMode,
@@ -212,6 +346,47 @@ class TidnbController extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> _handleExternalProUnlock() async {
+    final unlocked = await _licensingService.isProUnlocked();
+    if (!unlocked) return;
+    _isPro = true;
+    _proReceiptToken = await _licensingService.getCachedReceiptToken();
+    final snapshot = buildWidgetSnapshot();
+    _lastWidgetSnapshot = snapshot;
+    _widgetService.syncSnapshot(snapshot).catchError((_) {});
+    notifyListeners();
+  }
+
+  /// Unlocks TIDNB Pro Lifetime via one-time StoreKit / Google Play purchase.
+  Future<bool> unlockProLifetime() async {
+    final success = await _licensingService.purchaseProLifetime();
+    if (success) {
+      _isPro = true;
+      _proReceiptToken = await _licensingService.getCachedReceiptToken();
+      final snapshot = buildWidgetSnapshot();
+      _lastWidgetSnapshot = snapshot;
+      _widgetService.syncSnapshot(snapshot).catchError((_) {});
+      notifyListeners();
+    }
+    return success;
+  }
+
+  /// Restores previous StoreKit / Google Play purchases from local device receipt cache or store.
+  Future<ProRestoreResult> restoreProPurchases() async {
+    final result = await _licensingService.restorePurchases();
+    if (result.isRestored) {
+      _isPro = true;
+      _proReceiptToken =
+          result.receiptToken ??
+          await _licensingService.getCachedReceiptToken();
+      final snapshot = buildWidgetSnapshot();
+      _lastWidgetSnapshot = snapshot;
+      _widgetService.syncSnapshot(snapshot).catchError((_) {});
+      notifyListeners();
+    }
+    return result;
+  }
+
   /// Constructs a deterministic payload snapshot for OS Home and Lock screen widgets.
   WidgetSnapshot buildWidgetSnapshot({DateTime? now}) {
     final timestamp = now ?? DateTime.now();
@@ -244,6 +419,16 @@ class TidnbController extends ChangeNotifier {
       totalSavedMonth: _savedThisMonth,
       freedomDaysWon: freedomDays,
       restraintStreakDays: streak,
+      activeVaultCount: _activeVaults.length,
+      activeUrgeCounters: _activeVaults
+          .map(
+            (u) => WidgetUrgeCounterEntry(
+              id: u.id,
+              title: u.title,
+              count: u.cravingsResistedCount,
+            ),
+          )
+          .toList(),
       nearestUrgeTitle: nearest?.title,
       nearestUrgeVerdict: nearest?.verdict.stampLabel,
       nearestUrgePrice: nearest?.price,
@@ -252,6 +437,22 @@ class TidnbController extends ChangeNotifier {
       lockScreenSummary: lockSummary,
       lastSyncTimestamp: timestamp,
     );
+  }
+
+  Future<void> _drainPendingWidgetIncrements() async {
+    final pendingIds = await _widgetService.consumePendingIncrements();
+    for (final urgeId in pendingIds) {
+      await _repository.incrementCravingCount(urgeId);
+    }
+  }
+
+  /// Reloads local SQLite state (e.g. after home-screen widget counter taps).
+  Future<void> refreshFromStorage({DateTime? now}) async {
+    if (_isLoading) return;
+    await _drainPendingWidgetIncrements();
+    _baseline = await _repository.getBaseline();
+    await _refreshData(now: now);
+    notifyListeners();
   }
 
   /// Synchronizes widget data with iOS WidgetKit and Android AppWidget.
@@ -280,9 +481,10 @@ class TidnbController extends ChangeNotifier {
     _savedThisMonth = await _repository.getSavedThisMonth(now: timestamp);
     _insights = await _repository.buildImpulseInsights(now: timestamp);
 
-    if (_baseline != null) {
+    final currentBaseline = _baseline;
+    if (currentBaseline != null) {
       _ghostPortfolio = await _repository.buildMonthlyGhostPortfolio(
-        baseline: _baseline!,
+        baseline: currentBaseline,
         month: timestamp,
       );
     }
@@ -330,6 +532,12 @@ class TidnbController extends ChangeNotifier {
       baseline: _baseline,
       generatedAt: targetMonth,
     );
+  }
+
+  @override
+  void dispose() {
+    _licensingService.dispose();
+    super.dispose();
   }
 
   /// Restores vault state from an offline JSON backup dump.

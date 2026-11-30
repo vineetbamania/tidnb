@@ -10,6 +10,22 @@ import '../../domain/models/urge_item.dart';
 import '../../domain/models/user_baseline.dart';
 import '../database/tidnb_database.dart';
 
+class ParsedVaultBackup {
+  const ParsedVaultBackup({
+    this.baseline,
+    required this.hasUrgesKey,
+    required this.urges,
+    required this.hasCleanDaysKey,
+    required this.cleanDays,
+  });
+
+  final UserBaseline? baseline;
+  final bool hasUrgesKey;
+  final List<UrgeItem> urges;
+  final bool hasCleanDaysKey;
+  final List<DateTime> cleanDays;
+}
+
 /// Local-first persistence and analytics repository for TIDNB.
 class TidnbRepository {
   TidnbRepository({TidnbDatabase? database, TidnbEngine? engine})
@@ -18,6 +34,15 @@ class TidnbRepository {
 
   final TidnbDatabase _database;
   final TidnbEngine _engine;
+
+  static final RegExp _csvFormulaTrigger = RegExp(r'^[\s]*[=+\-@\t\r]');
+
+  /// Neutralizes spreadsheet formula injection (CWE-1236) and wraps the cell
+  /// in RFC 4180 double quotes with doubled internal quotes.
+  static String sanitizeCsvCell(String raw) {
+    final safe = _csvFormulaTrigger.hasMatch(raw) ? "'$raw" : raw;
+    return '"${safe.replaceAll('"', '""')}"';
+  }
 
   Future<UserBaseline?> getBaseline() async {
     final db = await _database.database;
@@ -308,54 +333,139 @@ class TidnbRepository {
     );
 
     for (final u in urges) {
-      final safeTitle = '"${u.title.replaceAll('"', '""')}"';
-      final safeCreated = u.createdAt.toIso8601String();
-      final safeUnlock = u.unlockAt.toIso8601String();
-      final safeResolved = u.resolvedAt?.toIso8601String() ?? '';
+      final safeId = sanitizeCsvCell(u.id);
+      final safeTitle = sanitizeCsvCell(u.title);
+      final safePrice = u.price.isFinite ? u.price : 0.0;
+      final safeCategory = sanitizeCsvCell(u.category.label);
+      final safePayment = sanitizeCsvCell(u.paymentMode.label);
+      final safeFrequency = sanitizeCsvCell(u.usageFrequency.label);
+      final safeVerdict = sanitizeCsvCell(u.verdict.stampLabel);
+      final safeStatus = sanitizeCsvCell(u.status.dbValue);
+      final safeCreated = sanitizeCsvCell(u.createdAt.toIso8601String());
+      final safeUnlock = sanitizeCsvCell(u.unlockAt.toIso8601String());
+      final safeResolved = sanitizeCsvCell(
+        u.resolvedAt?.toIso8601String() ?? '',
+      );
       buffer.writeln(
-        '${u.id},$safeTitle,${u.price},${u.category.label},${u.paymentMode.label},${u.usageFrequency.label},${u.verdict.stampLabel},${u.status.dbValue},${u.cravingsResistedCount},$safeCreated,$safeUnlock,$safeResolved',
+        '$safeId,$safeTitle,$safePrice,$safeCategory,$safePayment,$safeFrequency,$safeVerdict,$safeStatus,${u.cravingsResistedCount},$safeCreated,$safeUnlock,$safeResolved',
       );
     }
 
     return buffer.toString();
   }
 
-  /// Restores vault state from an offline JSON backup dump.
-  Future<bool> importJsonBackup(String jsonStr) async {
+  /// Parses and validates an offline JSON backup without mutating storage.
+  static ParsedVaultBackup? parseJsonBackup(String jsonStr) {
     try {
       final dynamic decoded = jsonDecode(jsonStr);
-      if (decoded is! Map<String, dynamic>) return false;
+      if (decoded is! Map<String, dynamic>) return null;
 
-      // 1. Restore Baseline if present
-      final baselineData = decoded['baseline'];
-      if (baselineData is Map<String, dynamic>) {
-        final b = UserBaseline.fromMap(baselineData);
-        await saveBaseline(b);
+      final hasKnownKey =
+          decoded.containsKey('baseline') ||
+          decoded.containsKey('urges') ||
+          decoded.containsKey('clean_days');
+      if (!hasKnownKey) return null;
+
+      UserBaseline? parsedBaseline;
+      if (decoded.containsKey('baseline') && decoded['baseline'] != null) {
+        final rawBaseline = decoded['baseline'];
+        if (rawBaseline is! Map<String, dynamic>) return null;
+        final candidate = UserBaseline.fromMap(rawBaseline);
+        if (!candidate.monthlyTakeHome.isFinite ||
+            !candidate.fixedCommitments.isFinite ||
+            !candidate.freeHoursPerWeek.isFinite ||
+            candidate.monthlyTakeHome <= 0 ||
+            candidate.fixedCommitments < 0 ||
+            candidate.freeHoursPerWeek < 0 ||
+            candidate.freeHoursPerWeek > 168) {
+          return null;
+        }
+        parsedBaseline = candidate;
       }
 
-      // 2. Restore Urges
-      final urgesData = decoded['urges'];
-      if (urgesData is List) {
+      final parsedUrges = <UrgeItem>[];
+      final seenIds = <String>{};
+      if (decoded.containsKey('urges') && decoded['urges'] != null) {
+        final urgesData = decoded['urges'];
+        if (urgesData is! List) return null;
         for (final item in urgesData) {
-          if (item is Map<String, dynamic>) {
-            final urge = UrgeItem.fromMap(item);
-            await insertUrge(urge);
+          if (item is! Map<String, dynamic>) return null;
+          final urge = UrgeItem.fromMap(item);
+          if (urge.id.trim().isEmpty ||
+              !seenIds.add(urge.id) ||
+              urge.title.trim().isEmpty ||
+              !urge.price.isFinite ||
+              urge.price <= 0 ||
+              urge.unlockAt.isBefore(urge.createdAt) ||
+              urge.cravingsResistedCount < 0 ||
+              urge.ignoredCheckins < 0) {
+            return null;
           }
+          parsedUrges.add(urge);
         }
       }
 
-      // 3. Restore Clean Days
-      final cleanDays = decoded['clean_days'];
-      if (cleanDays is List) {
+      final parsedCleanDays = <DateTime>[];
+      if (decoded.containsKey('clean_days') && decoded['clean_days'] != null) {
+        final cleanDays = decoded['clean_days'];
+        if (cleanDays is! List) return null;
         for (final day in cleanDays) {
-          if (day is String) {
-            final dt = DateTime.tryParse(day);
-            if (dt != null) {
-              await recordCleanDay(date: dt);
-            }
-          }
+          if (day is! String) return null;
+          final dt = DateTime.tryParse(day);
+          if (dt == null) return null;
+          parsedCleanDays.add(dt);
         }
       }
+
+      return ParsedVaultBackup(
+        baseline: parsedBaseline,
+        hasUrgesKey: decoded.containsKey('urges'),
+        urges: parsedUrges,
+        hasCleanDaysKey: decoded.containsKey('clean_days'),
+        cleanDays: parsedCleanDays,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Restores vault state atomically from an offline JSON backup dump.
+  Future<bool> importJsonBackup(String jsonStr) async {
+    final parsed = parseJsonBackup(jsonStr);
+    if (parsed == null) return false;
+    try {
+      final db = await _database.database;
+      await db.transaction((txn) async {
+        if (parsed.baseline case final UserBaseline restoredBaseline) {
+          await txn.insert(
+            'baseline',
+            restoredBaseline.toMap(),
+            conflictAlgorithm: ConflictAlgorithm.replace,
+          );
+        }
+
+        if (parsed.hasUrgesKey) {
+          await txn.delete('urges');
+          for (final urge in parsed.urges) {
+            await txn.insert(
+              'urges',
+              urge.toMap(),
+              conflictAlgorithm: ConflictAlgorithm.replace,
+            );
+          }
+        }
+
+        if (parsed.hasCleanDaysKey) {
+          await txn.delete('daily_checkins');
+          for (final dt in parsed.cleanDays) {
+            await txn.insert('daily_checkins', {
+              'date_key': _dateKey(dt),
+              'outcome': 'clean_day',
+              'created_at': dt.toIso8601String(),
+            }, conflictAlgorithm: ConflictAlgorithm.replace);
+          }
+        }
+      });
 
       return true;
     } catch (_) {

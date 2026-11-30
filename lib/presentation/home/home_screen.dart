@@ -15,13 +15,24 @@ import 'widgets/vault_item_card.dart';
 /// 2) Active Cooling-Off Vaults (Middle)
 /// 3) Primary Action Button (Bottom)
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key, required this.controller, this.now});
+  const HomeScreen({
+    super.key,
+    required this.controller,
+    this.now,
+    this.onOpenLogUrge,
+  });
 
   final TidnbController controller;
   final DateTime? now;
+  final VoidCallback? onOpenLogUrge;
 
   void _openLogUrgeSheet(BuildContext context) {
     HapticFeedback.mediumImpact();
+    final externalOpen = onOpenLogUrge;
+    if (externalOpen != null) {
+      externalOpen();
+      return;
+    }
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -87,6 +98,31 @@ class HomeScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (controller.isClockTampered) ...[
+                Container(
+                  key: const Key('clock_tamper_banner'),
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: TidnbColors.safetyVermilion.withValues(alpha: 0.14),
+                    border: Border.all(color: TidnbColors.safetyVermilion),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                  child: Text(
+                    '⚠️ CLOCK DISCREPANCY DETECTED • VAULT UNLOCKS FROZEN',
+                    style: TidnbTheme.monoStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      color: TidnbColors.safetyVermilion,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                ),
+              ],
               // 1. Hero Metric (Top)
               HeroMetricHeader(
                 savedThisMonth: controller.savedThisMonth,

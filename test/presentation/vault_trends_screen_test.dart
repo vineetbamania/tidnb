@@ -3,6 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tidnb/domain/models/urge_item.dart';
 import 'package:tidnb/presentation/vault_drawer/vault_trends_screen.dart';
+import 'package:tidnb/core/services/home_widget_service.dart';
+import 'package:tidnb/core/services/notification_schedule_service.dart';
+import 'package:tidnb/core/services/pro_licensing_service.dart';
 import 'package:tidnb/state/tidnb_controller.dart';
 
 import '../helpers/test_fixtures.dart';
@@ -15,7 +18,12 @@ void main() {
 
     setUp(() {
       mockRepo = MockTidnbRepository();
-      controller = TidnbController(repository: mockRepo);
+      controller = TidnbController(
+        repository: mockRepo,
+        licensingService: MockProLicensingService(),
+        notificationService: MockNotificationScheduleService(),
+        widgetService: const MockHomeWidgetService(),
+      );
 
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(const MethodChannel('net.nfet.printing'), (
@@ -141,6 +149,33 @@ void main() {
           find.textContaining('Ghost Portfolio PDF slip generated'),
           findsOneWidget,
         );
+      },
+    );
+
+    testWidgets(
+      'tapping CLEAN DAY reactively updates RESTRAINT STREAK on screen',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(800, 1800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        await mockRepo.saveBaseline(TestFixtures.standardBaseline());
+        await controller.initialize();
+
+        await tester.pumpWidget(
+          MaterialApp(home: VaultTrendsScreen(controller: controller)),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('0 Days'), findsOneWidget);
+
+        await tester.tap(find.text('CLEAN DAY ✓'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('1 Days'), findsOneWidget);
       },
     );
   });

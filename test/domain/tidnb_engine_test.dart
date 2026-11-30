@@ -215,5 +215,121 @@ void main() {
         isTrue,
       );
     });
+
+    test('covers zero disposable cash flow, high free hours hobby, rarely usage, and default now', () {
+      final zeroCfree = UserBaseline(
+        monthlyTakeHome: 50000,
+        fixedCommitments: 60000,
+        freeHoursPerWeek: 16,
+        updatedAt: daytime,
+      );
+
+      // Zero C_free + EMI -> EMI TRAP
+      final emiZero = engine.evaluate(
+        baseline: zeroCfree,
+        title: 'Monitor',
+        price: 12000,
+        usageFrequency: UsageFrequency.daily,
+        paymentMode: PaymentMode.emi,
+        category: UrgeCategory.essentialTool,
+        recentHistory: const [],
+        now: daytime,
+      );
+      expect(emiZero.verdict, VerdictStamp.emiTrap);
+
+      // High freeHoursPerWeek (>10) on weekend hobby asset + low price (< 2 days) -> hits lines 219 & 159
+      final highFreeBaseline = UserBaseline(
+        monthlyTakeHome: 110000,
+        fixedCommitments: 50000,
+        freeHoursPerWeek: 16,
+        updatedAt: daytime,
+      );
+      final hobbyEval = engine.evaluate(
+        baseline: highFreeBaseline,
+        title: 'Camp Lantern',
+        price: 4000, // < 2 days (10,000), rarely -> non-legitNeed dustCollector
+        usageFrequency: UsageFrequency.rarely,
+        paymentMode: PaymentMode.cashUpi,
+        category: UrgeCategory.hobbyRecreational,
+        recentHistory: const [],
+        now: daytime,
+      );
+      expect(hobbyEval.verdict, VerdictStamp.dustCollector);
+      expect(hobbyEval.estimatedCostPerUse, 1000);
+
+      final weekendHobby = engine.evaluate(
+        baseline: highFreeBaseline,
+        title: 'Climbing Shoes',
+        price: 12000,
+        usageFrequency: UsageFrequency.weekends,
+        paymentMode: PaymentMode.cashUpi,
+        category: UrgeCategory.hobbyRecreational,
+        recentHistory: const [],
+        now: daytime,
+      );
+      expect(weekendHobby.estimatedCostPerUse, closeTo(12000 / 32.0, 0.01));
+
+      // Omit `now` to verify default DateTime.now() path
+      final defaultNowEval = engine.evaluate(
+        baseline: highFreeBaseline,
+        title: 'Stand',
+        price: 2000,
+        usageFrequency: UsageFrequency.daily,
+        paymentMode: PaymentMode.cashUpi,
+        category: UrgeCategory.essentialTool,
+        recentHistory: const [],
+      );
+      expect(
+        defaultNowEval.unlockAt.isAfter(
+          DateTime.now().subtract(const Duration(minutes: 1)),
+        ),
+        isTrue,
+      );
+
+      // Hits EMI > 25% of disposable cash flow branch while total fixed + EMI <= 45% take-home
+      final lowCommitBaseline = UserBaseline(
+        monthlyTakeHome: 100000,
+        fixedCommitments: 20000,
+        freeHoursPerWeek: 10,
+        updatedAt: DateTime(2026, 11, 1, 12),
+      );
+      final disposableBranchEmi = engine.evaluate(
+        baseline: lowCommitBaseline,
+        title: 'Studio Display',
+        price: 264000, // EMI = 22,000 (> 25% of 80,000 = 20,000; 20,000 + 22,000 = 42,000 <= 45,000)
+        usageFrequency: UsageFrequency.daily,
+        paymentMode: PaymentMode.emi,
+        category: UrgeCategory.gadgetsElectronics,
+        recentHistory: const [],
+        now: daytime,
+      );
+      expect(disposableBranchEmi.verdict, VerdictStamp.emiTrap);
+    });
+
+    test('handles NaN and Infinity price or baseline values gracefully', () {
+      final corruptedBaseline = UserBaseline(
+        monthlyTakeHome: double.infinity,
+        fixedCommitments: double.nan,
+        freeHoursPerWeek: double.infinity,
+        updatedAt: daytime,
+      );
+
+      final result = engine.evaluate(
+        baseline: corruptedBaseline,
+        title: 'Corrupted Input',
+        price: double.nan,
+        usageFrequency: UsageFrequency.weekends,
+        paymentMode: PaymentMode.emi,
+        category: UrgeCategory.hobbyRecreational,
+        recentHistory: const [],
+        now: daytime,
+      );
+
+      expect(result.estimatedCostPerUse.isFinite, isTrue);
+      expect(result.estimatedCostPerUse, 0.0);
+      expect(result.workHoursCost.isFinite, isTrue);
+      expect(result.workHoursCost, 0.0);
+      expect(result.estimatedMonthlyEmi, 0.0);
+    });
   });
 }

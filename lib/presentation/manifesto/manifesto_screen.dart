@@ -502,7 +502,7 @@ class _RulesAccordionCard extends StatelessWidget {
               Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  rule['desc']!,
+                  rule['desc'] ?? '',
                   style: TidnbTheme.monoStyle(
                     fontSize: 11,
                     color: TidnbColors.mutedText,

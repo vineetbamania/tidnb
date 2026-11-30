@@ -1,6 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tidnb/app/app.dart';
+import 'package:tidnb/core/services/home_widget_service.dart';
+import 'package:tidnb/core/services/notification_schedule_service.dart';
+import 'package:tidnb/core/services/pro_licensing_service.dart';
 import 'package:tidnb/state/tidnb_controller.dart';
 
 import 'mocks/mock_tidnb_repository.dart';
@@ -9,7 +12,12 @@ void main() {
   testWidgets('Onboarding -> Home -> Log Urge -> Vault & Trends flow', (
     WidgetTester tester,
   ) async {
-    final controller = TidnbController(repository: MockTidnbRepository());
+    final controller = TidnbController(
+      repository: MockTidnbRepository(),
+      licensingService: MockProLicensingService(),
+      notificationService: MockNotificationScheduleService(),
+      widgetService: const MockHomeWidgetService(),
+    );
     addTearDown(controller.dispose);
 
     await tester.pumpWidget(TidnbApp(controller: controller));

@@ -6,11 +6,10 @@ This directory contains the Android platform documentation, engineering standard
 
 ## 1. Technical Environment
 
-- **Target SDK:** API 34 (Android 14) / API 35 (Android 15 ready)
-- **Minimum SDK:** API 26 (Android 8.0 Oreo) — ensures modern notification channels, secure hardware-backed keystore, and SQLite support.
-- **Build System:** Gradle with Kotlin DSL (`build.gradle.kts`)
-- **Android Gradle Plugin (AGP):** Compatible with modern Flutter 3.x toolchains.
-- **Java / Kotlin Version:** Java 17, Kotlin 1.9+.
+- **Application ID / Namespace:** `com.tidnb.tidnb`
+- **Target / Compile / Min SDK:** Configured via Flutter Gradle defaults (`flutter.compileSdkVersion`, `flutter.targetSdkVersion`, `flutter.minSdkVersion`).
+- **Build System:** Gradle with Kotlin DSL (`build.gradle.kts`) and R8/ProGuard shrinking (`android/app/proguard-rules.pro`).
+- **Java / Kotlin Version:** Java 17 (`VERSION_17`), Kotlin JVM 17.
 
 ---
 
@@ -19,26 +18,29 @@ This directory contains the Android platform documentation, engineering standard
 ```
 android/
 ├── app/
-│   ├── build.gradle.kts       # Application-level Gradle configuration
+│   ├── build.gradle.kts           # Application-level Gradle config (signing & R8 release)
+│   ├── proguard-rules.pro         # R8 / ProGuard keep rules
 │   └── src/
-│       ├── main/
-│       │   ├── AndroidManifest.xml # Permissions, intents, share targets
-│       │   ├── kotlin/             # Custom platform channel implementations
-│       │   └── res/                # Drawers, launcher icons, splash assets
-├── build.gradle.kts           # Project-level Gradle configuration
-├── settings.gradle.kts        # Plugin management & repositories
-└── gradle.properties          # JVM args, AndroidX flags
+│       └── main/
+│           ├── AndroidManifest.xml # Permissions, intents, widgets, backup exclusion
+│           ├── kotlin/com/tidnb/tidnb/ # MainActivity, widgets, check-in alarms
+│           └── res/                # Layouts, XML widget metadata, data extraction rules
+├── key.properties.example         # Release keystore template (real key.properties is gitignored)
+├── build.gradle.kts               # Project-level Gradle configuration
+├── settings.gradle.kts            # Plugin management & repositories
+└── gradle.properties              # JVM args, AndroidX flags
 ```
 
 ---
 
 ## 3. Platform Integrations
 
-TIDNB requires several key platform-level integrations on Android:
+TIDNB uses native Android framework APIs for privacy and minimal overhead:
 1. **OS-Level Share Sheet Target:** Users share product links directly from Amazon, Flipkart, Myntra, or Chrome into TIDNB. See [Android Share Sheet Guide](file:///Users/garimabamania/Work/Apps/tidnb/docs/android/SHARE_SHEET.md).
-2. **Local Notifications:** Daily 9:30 PM Urge Check-In notification scheduled via native AlarmManager / WorkManager.
-3. **Local Database Storage:** SQLite database file managed securely under the application private sandbox directory (`/data/data/com.example.tidnb/databases/tidnb.db`).
-4. **Haptic Feedback:** Native vibration motor calls (`VibrationEffect.createPredefined(VibrationEffect.EFFECT_HEAVY_CLICK)`) matching the brutalist tactile interface.
+2. **Local Notifications:** Daily 9:30 PM Restraint Check-In scheduled via native `AlarmManager` (`DailyCheckInScheduler` + `DailyCheckInReceiver` + `BootCompletedReceiver`).
+3. **Home Screen Widgets:** Counter (`2x1`), Status (`4x1`), and interactive Urge Counters list (`TidnbUrgeCounterWidgetProvider` + `TidnbUrgeCounterService` + unexported `UrgeIncrementReceiver`).
+4. **Local Database Storage:** SQLite database file managed strictly under the application private sandbox directory (`/data/data/com.tidnb.tidnb/databases/tidnb.db`), excluded from cloud backups and device transfers (`@xml/tidnb_data_extraction_rules`).
+5. **Haptic Feedback:** Flutter `HapticFeedback` tactile feedback aligned with the brutalist interface.
 
 ---
 

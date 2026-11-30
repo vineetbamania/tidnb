@@ -1,8 +1,12 @@
+import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:gal/gal.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../app/theme/tidnb_theme.dart';
 import '../../core/utils/currency_formatter.dart';
@@ -13,14 +17,36 @@ enum BragCardMode { freedom, lifeEnergy }
 
 enum BragCardAspectRatio { story9x16, square1x1 }
 
+typedef BragCardShareHandler = Future<void> Function(
+  Uint8List pngBytes,
+  String shareText,
+  String fileBaseName,
+  Rect? sharePositionOrigin,
+);
+
+typedef BragCardSaveHandler = Future<void> Function(
+  Uint8List pngBytes,
+  String fileBaseName,
+);
+
 /// Surface 4: "Survived the Urge" Social Brag Card Generator.
 /// Generates privacy-safe, high-contrast Neo-Brutalist trophy receipts
 /// celebrating defeated impulses without exposing bank balances.
 class BragCardScreen extends StatefulWidget {
-  const BragCardScreen({super.key, required this.item, this.baseline});
+  const BragCardScreen({
+    super.key,
+    required this.item,
+    this.baseline,
+    this.onShareImage,
+    this.onSaveImage,
+    @visibleForTesting this.tempDirectoryProvider,
+  });
 
   final UrgeItem item;
   final UserBaseline? baseline;
+  final BragCardShareHandler? onShareImage;
+  final BragCardSaveHandler? onSaveImage;
+  final Future<Directory> Function()? tempDirectoryProvider;
 
   @override
   State<BragCardScreen> createState() => _BragCardScreenState();
@@ -28,8 +54,10 @@ class BragCardScreen extends StatefulWidget {
 
 class _BragCardScreenState extends State<BragCardScreen> {
   final GlobalKey _cardBoundaryKey = GlobalKey();
+  final GlobalKey _shareButtonKey = GlobalKey();
   BragCardMode _mode = BragCardMode.freedom;
   BragCardAspectRatio _aspectRatio = BragCardAspectRatio.story9x16;
+  bool _isExporting = false;
 
   double get _freedomDays {
     final b = widget.baseline;
@@ -63,60 +91,170 @@ class _BragCardScreenState extends State<BragCardScreen> {
     return 'I walked away from a $formattedPrice ${widget.item.title} today with TIDNB.$cravings That is $impact. No debt, no dust collecting. #ThingsIDidNotBuy #TIDNB';
   }
 
-  void _shareCard(BuildContext context) {
-    HapticFeedback.mediumImpact();
-    final text = _generateShareText();
-    Clipboard.setData(ClipboardData(text: text));
-    ScaffoldMessenger.of(context).clearSnackBars();
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Trophy text copied to clipboard for sharing!'),
+  String _buildFileBaseName() {
+    final sanitizedTitle = widget.item.title
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9]+'), '_')
+        .replaceAll(RegExp(r'^_+|_+$'), '');
+    final slug = sanitizedTitle.isEmpty ? 'item' : sanitizedTitle;
+    return 'tidnb_trophy_${slug}_${widget.item.id}';
+  }
+
+  Rect? _getShareOrigin() {
+    final renderObject = _shareButtonKey.currentContext?.findRenderObject();
+    if (renderObject is RenderBox && renderObject.hasSize) {
+      final size = renderObject.size;
+      if (size.width > 0 && size.height > 0) {
+        return renderObject.localToGlobal(Offset.zero) & size;
+      }
+    }
+    return null;
+  }
+
+  Future<Uint8List?> _captureCardPngBytes() async {
+    final renderObject = _cardBoundaryKey.currentContext?.findRenderObject();
+    if (renderObject is! RenderRepaintBoundary) {
+      return null;
+    }
+    final image = await renderObject.toImage(pixelRatio: 3.0);
+    try {
+      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+      if (byteData == null) {
+        return null;
+      }
+      final bytes = byteData.buffer.asUint8List();
+      return bytes.isEmpty ? null : bytes;
+    } finally {
+      image.dispose();
+    }
+  }
+
+  Future<void> _defaultShareImage(
+    Uint8List pngBytes,
+    String shareText,
+    String fileBaseName,
+    Rect? sharePositionOrigin,
+  ) async {
+    final tempDir =
+        await (widget.tempDirectoryProvider ?? getTemporaryDirectory)();
+    final file = File('${tempDir.path}/$fileBaseName.png');
+    try {
+      for (final entity in tempDir.listSync()) {
+        if (entity is File &&
+            entity.path.contains('tidnb_trophy_') &&
+            entity.path.endsWith('.png') &&
+            entity.path != file.path) {
+          entity.deleteSync();
+        }
+      }
+    } catch (_) {
+      // Non-fatal temp cache pruning failure.
+    }
+    await file.writeAsBytes(pngBytes, flush: true);
+
+    await SharePlus.instance.share(
+      ShareParams(
+        files: [
+          XFile(file.path, mimeType: 'image/png', name: '$fileBaseName.png'),
+        ],
+        text: shareText,
+        subject: 'TIDNB Trophy: ${widget.item.title}',
+        sharePositionOrigin: sharePositionOrigin,
+      ),
+    );
+  }
+
+  Future<void> _defaultSaveImage(
+    Uint8List pngBytes,
+    String fileBaseName,
+  ) async {
+    await Gal.putImageBytes(pngBytes, name: fileBaseName);
+  }
+
+  void _showSnackBar(ScaffoldMessengerState messenger, String message) {
+    messenger.removeCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(message),
         backgroundColor: TidnbColors.surfaceElevated,
       ),
     );
   }
 
-  Future<void> _savePng(BuildContext context) async {
+  Future<void> _shareCard(BuildContext context) async {
+    if (_isExporting) return;
     HapticFeedback.mediumImpact();
     final messenger = ScaffoldMessenger.of(context);
+    setState(() => _isExporting = true);
+
     try {
-      final boundary =
-          _cardBoundaryKey.currentContext?.findRenderObject()
-              as RenderRepaintBoundary?;
-      if (boundary == null) {
+      final bytes = await _captureCardPngBytes();
+      if (bytes == null) {
         if (!mounted) return;
-        messenger.showSnackBar(
-          const SnackBar(
-            content: Text('Rendering trophy card... Please try again.'),
-            backgroundColor: TidnbColors.surfaceElevated,
-          ),
-        );
+        _showSnackBar(messenger, 'Rendering trophy card... Please try again.');
         return;
       }
-      final image = await boundary.toImage(pixelRatio: 2.0);
-      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-      final bytes = byteData?.buffer.asUint8List();
+
+      final text = _generateShareText();
+      await Clipboard.setData(ClipboardData(text: text));
+
+      final shareHandler = widget.onShareImage ?? _defaultShareImage;
+      await shareHandler(bytes, text, _buildFileBaseName(), _getShareOrigin());
 
       if (!mounted) return;
-      messenger.clearSnackBars();
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            bytes != null && bytes.isNotEmpty
-                ? 'Trophy PNG captured (${bytes.lengthInBytes} bytes) and saved.'
-                : 'Trophy PNG captured and saved.',
-          ),
-          backgroundColor: TidnbColors.surfaceElevated,
-        ),
+      _showSnackBar(
+        messenger,
+        'Trophy PNG ready to share! Caption copied to clipboard.',
       );
     } catch (_) {
       if (!mounted) return;
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text('Trophy PNG saved to local gallery.'),
-          backgroundColor: TidnbColors.surfaceElevated,
-        ),
+      _showSnackBar(messenger, 'Unable to open share sheet for Trophy PNG.');
+    } finally {
+      if (mounted) {
+        setState(() => _isExporting = false);
+      }
+    }
+  }
+
+  Future<void> _savePng(BuildContext context) async {
+    if (_isExporting) return;
+    HapticFeedback.mediumImpact();
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _isExporting = true);
+
+    try {
+      final bytes = await _captureCardPngBytes();
+      if (bytes == null) {
+        if (!mounted) return;
+        _showSnackBar(messenger, 'Rendering trophy card... Please try again.');
+        return;
+      }
+
+      final saveHandler = widget.onSaveImage ?? _defaultSaveImage;
+      await saveHandler(bytes, _buildFileBaseName());
+
+      if (!mounted) return;
+      final sizeKb = (bytes.lengthInBytes / 1024).toStringAsFixed(0);
+      _showSnackBar(
+        messenger,
+        'Trophy PNG saved to Photos/Gallery! ($sizeKb KB)',
       );
+    } on GalException catch (e) {
+      if (!mounted) return;
+      final message = e.type == GalExceptionType.permissionDenied
+          ? 'Photo library permission denied. Allow Photos access or use SHARE STORY ↗.'
+          : 'Could not save Trophy PNG (${e.type.name}). Try SHARE STORY ↗.';
+      _showSnackBar(messenger, message);
+    } catch (_) {
+      if (!mounted) return;
+      _showSnackBar(
+        messenger,
+        'Could not save Trophy PNG to gallery. Try SHARE STORY ↗.',
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isExporting = false);
+      }
     }
   }
 
@@ -231,24 +369,29 @@ class _BragCardScreenState extends State<BragCardScreen> {
               Row(
                 children: [
                   Expanded(
-                    child: ElevatedButton(
-                      key: const Key('share_brag_card_button'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: TidnbColors.electricLime,
-                        foregroundColor: TidnbColors.obsidian,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(2),
+                    child: Container(
+                      key: _shareButtonKey,
+                      child: ElevatedButton(
+                        key: const Key('share_brag_card_button'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: TidnbColors.electricLime,
+                          foregroundColor: TidnbColors.obsidian,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(2),
+                          ),
                         ),
-                      ),
-                      onPressed: () => _shareCard(context),
-                      child: Text(
-                        'SHARE STORY ↗',
-                        style: TidnbTheme.monoStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w900,
-                          color: TidnbColors.obsidian,
-                          letterSpacing: 1.0,
+                        onPressed: _isExporting
+                            ? null
+                            : () => _shareCard(context),
+                        child: Text(
+                          'SHARE STORY ↗',
+                          style: TidnbTheme.monoStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w900,
+                            color: TidnbColors.obsidian,
+                            letterSpacing: 1.0,
+                          ),
                         ),
                       ),
                     ),
@@ -265,7 +408,7 @@ class _BragCardScreenState extends State<BragCardScreen> {
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
-                      onPressed: () => _savePng(context),
+                      onPressed: _isExporting ? null : () => _savePng(context),
                       child: Text(
                         'SAVE PNG',
                         style: TidnbTheme.monoStyle(

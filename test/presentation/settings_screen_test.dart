@@ -1,6 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tidnb/app/app.dart';
+import 'package:tidnb/core/services/home_widget_service.dart';
+import 'package:tidnb/core/services/notification_schedule_service.dart';
+import 'package:tidnb/core/services/pro_licensing_service.dart';
 import 'package:tidnb/presentation/settings/settings_screen.dart';
 import 'package:tidnb/state/tidnb_controller.dart';
 
@@ -10,13 +13,20 @@ import '../mocks/mock_tidnb_repository.dart';
 void main() {
   group('SettingsScreen Widget Tests', () {
     late MockTidnbRepository mockRepo;
+    late MockProLicensingService mockLicensing;
     late TidnbController controller;
 
     setUp(() async {
       mockRepo = MockTidnbRepository(
         mockBaseline: TestFixtures.standardBaseline(),
       );
-      controller = TidnbController(repository: mockRepo);
+      mockLicensing = MockProLicensingService();
+      controller = TidnbController(
+        repository: mockRepo,
+        licensingService: mockLicensing,
+        notificationService: MockNotificationScheduleService(),
+        widgetService: const MockHomeWidgetService(),
+      );
       await controller.initialize();
     });
 
@@ -101,51 +111,67 @@ void main() {
       expect(controller.dailyCheckInEnabled, isFalse);
     });
 
-    testWidgets('recalibrates baseline and updates reactive metrics', (
-      WidgetTester tester,
-    ) async {
-      tester.view.physicalSize = const Size(800, 2400);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() {
-        tester.view.resetPhysicalSize();
-        tester.view.resetDevicePixelRatio();
-      });
+    testWidgets(
+      'recalibrates baseline and rejects non-finite or >168h inputs',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(800, 2400);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
 
-      await tester.pumpWidget(
-        MaterialApp(home: SettingsScreen(controller: controller)),
-      );
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(
+          MaterialApp(home: SettingsScreen(controller: controller)),
+        );
+        await tester.pumpAndSettle();
 
-      // Open recalibration sheet
-      await tester.tap(find.byKey(const Key('recalibrate_baseline_button')));
-      await tester.pumpAndSettle();
+        // Open recalibration sheet
+        await tester.tap(find.byKey(const Key('recalibrate_baseline_button')));
+        await tester.pumpAndSettle();
 
-      expect(find.text('RECALIBRATE BASELINE'), findsOneWidget);
+        expect(find.text('RECALIBRATE BASELINE'), findsOneWidget);
 
-      // Enter new numbers
-      await tester.enterText(
-        find.byKey(const Key('recalibrate_income_field')),
-        '200000',
-      );
-      await tester.enterText(
-        find.byKey(const Key('recalibrate_commitments_field')),
-        '80000',
-      );
-      await tester.enterText(
-        find.byKey(const Key('recalibrate_free_hours_field')),
-        '12',
-      );
+        // Verify validation rejects 1e309 (Infinity) and freeHours > 168
+        await tester.enterText(
+          find.byKey(const Key('recalibrate_income_field')),
+          '1e309',
+        );
+        await tester.enterText(
+          find.byKey(const Key('recalibrate_free_hours_field')),
+          '200',
+        );
+        await tester.tap(find.byKey(const Key('save_recalibration_button')));
+        await tester.pumpAndSettle();
 
-      // Submit
-      await tester.tap(find.byKey(const Key('save_recalibration_button')));
-      await tester.pumpAndSettle();
+        expect(find.text('Enter valid income'), findsOneWidget);
+        expect(find.text('Enter realistic free hours (0–168)'), findsOneWidget);
 
-      // Verify controller and screen reflect the new baseline values
-      expect(controller.baseline?.monthlyTakeHome, 200000.0);
-      expect(controller.baseline?.fixedCommitments, 80000.0);
-      expect(controller.baseline?.freeHoursPerWeek, 12.0);
-      expect(controller.baseline?.disposableCashFlow, 120000.0);
-    });
+        // Enter valid numbers
+        await tester.enterText(
+          find.byKey(const Key('recalibrate_income_field')),
+          '200000',
+        );
+        await tester.enterText(
+          find.byKey(const Key('recalibrate_commitments_field')),
+          '80000',
+        );
+        await tester.enterText(
+          find.byKey(const Key('recalibrate_free_hours_field')),
+          '12',
+        );
+
+        // Submit
+        await tester.tap(find.byKey(const Key('save_recalibration_button')));
+        await tester.pumpAndSettle();
+
+        // Verify controller and screen reflect the new baseline values
+        expect(controller.baseline?.monthlyTakeHome, 200000.0);
+        expect(controller.baseline?.fixedCommitments, 80000.0);
+        expect(controller.baseline?.freeHoursPerWeek, 12.0);
+        expect(controller.baseline?.disposableCashFlow, 120000.0);
+      },
+    );
 
     testWidgets('shows privacy dialog and closes when acknowledged', (
       WidgetTester tester,
@@ -189,11 +215,19 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Tap Pro dialog
+      mockLicensing.localizedPrice = '\$19.99';
+      await controller.initialize();
+      await tester.pumpWidget(
+        MaterialApp(home: SettingsScreen(controller: controller)),
+      );
+      await tester.pumpAndSettle();
+
+      // Tap Pro dialog & verify localized price appears in dialog button
       await tester.tap(find.byKey(const Key('unlock_pro_button')));
       await tester.pumpAndSettle();
 
       expect(find.text('TIDNB PRO LIFETIME'), findsOneWidget);
+      expect(find.text('UNLOCK — \$19.99'), findsOneWidget);
       await tester.tap(find.text('CLOSE'));
       await tester.pumpAndSettle();
 
@@ -205,6 +239,55 @@ void main() {
         find.text('Checking on-device store receipt cache...'),
         findsOneWidget,
       );
+      expect(controller.isPro, isTrue);
+      expect(find.text('PRO LIFETIME [ACTIVE]'), findsOneWidget);
+    });
+
+    testWidgets('unlocks Pro Lifetime via dialog and displays active receipt', (
+      WidgetTester tester,
+    ) async {
+      tester.view.physicalSize = const Size(800, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(home: SettingsScreen(controller: controller)),
+      );
+      await tester.pumpAndSettle();
+
+      expect(controller.isPro, isFalse);
+      expect(find.text('FREE PILOT'), findsOneWidget);
+
+      // Open Pro dialog & tap confirm unlock
+      await tester.tap(find.byKey(const Key('unlock_pro_button')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('confirm_unlock_pro_button')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const Key('confirm_unlock_pro_button')));
+      await tester.pumpAndSettle();
+
+      expect(controller.isPro, isTrue);
+      expect(find.text('PRO LIFETIME [ACTIVE]'), findsOneWidget);
+      expect(find.text('PRO STATUS VERIFIED ✓'), findsOneWidget);
+      expect(
+        find.text(
+          'TIDNB Pro Lifetime Unlocked! Welcome to financial self-defense.',
+        ),
+        findsOneWidget,
+      );
+
+      // Re-opening dialog shows active Pro receipt details
+      await tester.tap(find.byKey(const Key('unlock_pro_button')));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('MOCK-RECEIPT-PRO-LIFETIME'), findsOneWidget);
+      expect(find.byKey(const Key('confirm_unlock_pro_button')), findsNothing);
     });
 
     testWidgets(
@@ -222,51 +305,85 @@ void main() {
       },
     );
 
-    testWidgets('exports JSON backup to clipboard with user feedback', (
-      WidgetTester tester,
-    ) async {
-      tester.view.physicalSize = const Size(800, 2400);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() {
-        tester.view.resetPhysicalSize();
-        tester.view.resetDevicePixelRatio();
-      });
+    testWidgets(
+      'exports JSON backup via OS share sheet without clipboard exposure',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(800, 2400);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
 
-      await tester.pumpWidget(
-        MaterialApp(home: SettingsScreen(controller: controller)),
-      );
-      await tester.pumpAndSettle();
+        String? capturedName;
+        String? capturedMime;
+        String? capturedContent;
 
-      await tester.tap(find.byKey(const Key('export_json_button')));
-      await tester.pumpAndSettle();
-      expect(
-        find.text('Vault backup JSON copied to clipboard.'),
-        findsOneWidget,
-      );
-    });
+        await tester.pumpWidget(
+          MaterialApp(
+            home: SettingsScreen(
+              controller: controller,
+              onShareExportFile: (content, fileName, mimeType, _, _) async {
+                capturedContent = content;
+                capturedName = fileName;
+                capturedMime = mimeType;
+              },
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
 
-    testWidgets('exports CSV decision ledger to clipboard with user feedback', (
-      WidgetTester tester,
-    ) async {
-      tester.view.physicalSize = const Size(800, 2400);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() {
-        tester.view.resetPhysicalSize();
-        tester.view.resetDevicePixelRatio();
-      });
+        await tester.tap(find.byKey(const Key('export_json_button')));
+        await tester.pumpAndSettle();
+        expect(capturedName, 'tidnb_vault_backup.json');
+        expect(capturedMime, 'application/json');
+        expect(capturedContent, contains('"app": "TIDNB"'));
+        expect(
+          find.text('Vault backup JSON file ready to save or share.'),
+          findsOneWidget,
+        );
+      },
+    );
 
-      await tester.pumpWidget(
-        MaterialApp(home: SettingsScreen(controller: controller)),
-      );
-      await tester.pumpAndSettle();
+    testWidgets(
+      'exports CSV decision ledger via OS share sheet without clipboard exposure',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(800, 2400);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
 
-      await tester.tap(find.byKey(const Key('export_csv_button')));
-      await tester.pumpAndSettle();
-      expect(
-        find.text('CSV decision ledger copied to clipboard.'),
-        findsOneWidget,
-      );
-    });
+        String? capturedName;
+        String? capturedMime;
+        String? capturedContent;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: SettingsScreen(
+              controller: controller,
+              onShareExportFile: (content, fileName, mimeType, _, _) async {
+                capturedContent = content;
+                capturedName = fileName;
+                capturedMime = mimeType;
+              },
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const Key('export_csv_button')));
+        await tester.pumpAndSettle();
+        expect(capturedName, 'tidnb_decision_ledger.csv');
+        expect(capturedMime, 'text/csv');
+        expect(capturedContent, contains('ID,Title,Price'));
+        expect(
+          find.text('CSV decision ledger file ready to save or share.'),
+          findsOneWidget,
+        );
+      },
+    );
 
     testWidgets('imports JSON vault backup and updates state', (
       WidgetTester tester,
@@ -310,5 +427,64 @@ void main() {
       expect(find.text('Vault backup restored successfully.'), findsOneWidget);
       expect(controller.baseline?.monthlyTakeHome, 175000.0);
     });
+
+    testWidgets(
+      'reverts switch and warns when OS denies notification permission on toggle or time pick',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(800, 2400);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        final deniedNotif = MockNotificationScheduleService(
+          enabled: true,
+          permissionGranted: false,
+        );
+        final ctrl = TidnbController(
+          repository: mockRepo,
+          licensingService: mockLicensing,
+          notificationService: deniedNotif,
+          widgetService: const MockHomeWidgetService(),
+        );
+        await ctrl.initialize();
+        await ctrl.saveBaseline(
+          monthlyTakeHome: 120000,
+          fixedCommitments: 40000,
+          freeHoursPerWeek: 10,
+        );
+        addTearDown(ctrl.dispose);
+
+        await tester.pumpWidget(
+          MaterialApp(home: SettingsScreen(controller: ctrl)),
+        );
+        await tester.pumpAndSettle();
+
+        // Pick new time while OS permission was revoked -> reverts switch and warns
+        await tester.tap(
+          find.byKey(const Key('pick_notification_time_button')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('OK'));
+        await tester.pumpAndSettle();
+
+        expect(ctrl.dailyCheckInEnabled, isFalse);
+        expect(
+          find.textContaining('Notification permission denied'),
+          findsOneWidget,
+        );
+
+        // Attempting to re-enable toggle also reverts & warns
+        await tester.tap(find.byKey(const Key('daily_checkin_switch')));
+        await tester.pumpAndSettle();
+
+        expect(ctrl.dailyCheckInEnabled, isFalse);
+        expect(
+          find.textContaining('Notification permission denied'),
+          findsOneWidget,
+        );
+      },
+    );
   });
 }

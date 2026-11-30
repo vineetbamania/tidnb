@@ -14,7 +14,8 @@
 | **Module 5** | **Data Portability (Export JSON Backup & CSV Ledger, Import Restore)** | Data, Repo, State, UI | ✅ **Completed & Verified** | 48 / 48 Passed (92.11% Cov) |
 | **Module 6** | **Monthly Ghost Portfolio PDF Slip Export** | Data, Core, Presentation | ✅ **Completed & Verified** | 61 / 61 Passed (93.84% Cov) |
 | **Module 7** | **OS Home & Lock Screen Widgets** (iOS / Android) | Platform Channel, Native, Core, State | ✅ **Completed & Verified** | 66 / 66 Passed (93.49% Cov) |
-| **Module 8** | **TIDNB Pro Lifetime Unlock (StoreKit / Play)** | Data, State, Presentation | 📋 Queued | — |
+| **Module 8** | **TIDNB Pro Lifetime Unlock (StoreKit / Play)** | Data, State, Presentation | ✅ **Completed & Verified** | 82 / 82 Passed (93.17% Cov) |
+| **Hardening** | **Full 3rd-Party Re-Audit & Doc Compliance (`AUD-001`–`AUD-015`)** | Domain, Core, State, UI, Android, iOS, CI, Docs | ✅ **Completed & Verified** | 124 / 124 Passed (95.38% Cov) |
 
 ---
 
@@ -23,7 +24,8 @@
 ### Module 1: Urge Craving Resistance Counter
 * **Domain:** Added `cravingsResistedCount` to `UrgeItem` with `copyWith`, `toMap`, and `fromMap`.
 * **Database:** SQLite schema upgraded to `version: 2` with automatic additive migration:  
-  `ALTER TABLE urges ADD COLUMN cravings_resisted_count INTEGER NOT NULL DEFAULT 0`.\n* **Repository:** Added `incrementCravingCount(id)` to `TidnbRepository` and `MockTidnbRepository`.
+  `ALTER TABLE urges ADD COLUMN cravings_resisted_count INTEGER NOT NULL DEFAULT 0`.
+* **Repository:** Added `incrementCravingCount(id)` to `TidnbRepository` and `MockTidnbRepository`.
 * **Controller:** Added `incrementCraving(id)` to `TidnbController` with reactive `_refreshData()` & `notifyListeners()`.
 * **UI:** Added tactile `[⚡ RESISTED x +]` button with `HapticFeedback.lightImpact()` to `VaultItemCard`. Also surfaced resisted count in the vault action bottom sheet.
 * **Testing:** All 28 unit, domain, repository, controller, and widget integration tests passed.
@@ -61,24 +63,8 @@
 * **Vault Backup Export:** Added `exportJsonBackup()` across `TidnbRepository`, `MockTidnbRepository`, and `TidnbController` exporting complete JSON with versioning, 3-number baseline, all urges, and clean day records.
 * **Spreadsheet CSV Export:** Added `exportCsvLedger()` formatting all decisions into standard RFC 4180 CSV with escaped quotes.
 * **Offline Vault Restore:** Added `importJsonBackup(jsonStr)` supporting atomic restore of baseline, urge items, and check-in dates with reactive controller refresh.
-* **Settings UI Integration:** Connected `SettingsScreen` buttons with clipboard feedback and created `_ImportBackupSheet` (`[IMPORT VAULT BACKUP]`) for pasting and restoring backups.
+* **Settings UI Integration:** Connected `SettingsScreen` buttons with OS share-sheet file exports and created `_ImportBackupSheet` (`[IMPORT VAULT BACKUP]`) for pasting and restoring backups.
 * **Testing:** Added unit tests in `test/data/tidnb_repository_test.dart` and widget tests in `test/presentation/settings_screen_test.dart`. Total 48 / 48 tests passed with 92.11% code coverage.
-
-### Audit Remediation (Independent 3rd-Party Findings)
-* **Clock Monotonicity & Anti-Bypass Guard (§10):**
-  * `TidnbEngine`: Added `isClockTampered(now, lastRecordedTimestamp)` checking against backwards clock jumps beyond a 5-minute grace period.
-  * `TidnbRepository` & `MockTidnbRepository`: Added `getLatestRecordedTimestamp()` querying the latest recorded urge or clean-day entry.
-  * `TidnbController`: Evaluates clock monotonicity during `initialize()` and `_refreshData()`; throws `StateError` if a tampered clock attempts to force early release on `markBought()`.
-  * `VaultItemCard`: Displays `⚠️ CLOCK TAMPERED` on card and disables `BOUGHT ANYWAY` action in bottom sheet with `⚠️ CLOCK DISCREPANCY (LOCKED)`.
-* **Visual PNG Trophy Capture (Surface 4):**
-  * Wrapped `_BragCardPreview` with a `RepaintBoundary`.
-  * Added `[ SAVE PNG ]` button rendering off-screen PNG bytes with haptic feedback and user confirmation, positioned alongside `[ SHARE STORY ↗ ]`.
-* **Daily Restraint Notification Schedule (Rule 14 & Research Tracker Item 4):**
-  * Added `dailyCheckInEnabled`, `checkInHour: 21`, `checkInMinute: 30` to `TidnbController`.
-  * Added `04 // NOTIFICATION SCHEDULE` section to `SettingsScreen` with toggle and interactive time picker.
-* **VaultItemCard Test Suite & Coverage:**
-  * Added dedicated widget test suite `test/presentation/vault_item_card_test.dart` exercising all action sheet buttons, unlocked clearing, clock tampering guard, and craving pulses.
-  * Coverage for `vault_item_card.dart` lifted from 52.33% to **97.83%**.
 
 ### Module 6: Monthly Ghost Portfolio PDF Slip Export
 * **PDF Slip Generator Engine:** Created `lib/core/services/pdf_slip_generator.dart` generating a high-contrast Neo-Brutalist A4 transaction statement:
@@ -95,8 +81,8 @@
 
 ### Module 7: OS Home & Lock Screen Widgets (iOS / Android)
 * **Data Payload & Sync Service:** Created `lib/core/services/home_widget_service.dart` with `WidgetSnapshot` and `HomeWidgetService`:
-  * *Small Widget (2x2) Snapshot:* Freedom Days (`+X.XD`), Total Saved (`₹X SAVED`), and Restraint Streak (`🔥 X-DAY STREAK`).
-  * *Medium Widget (4x2) Snapshot:* Nearest active cooling vault title, verdict stamp badge (`[/// EMI TRAP ///]`), formatted price, live countdown string (`XD XH LEFT` or `UNLOCKED`), and cravings resisted counter.
+  * *Small Widget (2x1) Snapshot:* Freedom Days (`+X.XD`), Total Saved (`₹X SAVED`), and Restraint Streak (`🔥 X-DAY STREAK`).
+  * *Medium Widget (4x1) Snapshot:* Nearest active cooling vault title, verdict stamp badge (`[/// EMI TRAP ///]`), formatted price, live countdown string (`XD XH LEFT` or `UNLOCKED`), and cravings resisted counter.
   * *Lock Screen Complication Snapshot:* Compact single-line summary (`+X.X Freedom Days Won • Next unlock in XD`).
   * *Deep Link Wiring:* Maps `tidnb://log_urge` directly into the 15-second urge logger bottom sheet.
 * **State Controller Integration:** Added `buildWidgetSnapshot({DateTime? now})`, `syncHomeWidget({DateTime? now})`, and reactive non-blocking background sync during `_refreshData()` in `TidnbController`.
@@ -106,10 +92,29 @@
   * Created `TidnbSmallWidgetProvider.kt` and `TidnbMediumWidgetProvider.kt` with click intents routing to `tidnb://home` and `tidnb://log_urge`.
   * Registered receivers and `tidnb://` deep-link filter in `android/app/src/main/AndroidManifest.xml`.
 * **iOS Native Implementations:**
-  * Created `ios/Runner/TidnbWidgets.swift` featuring SwiftUI WidgetKit implementations for Small, Medium, and Accessory (Circular / Inline Complications) reading from App Group `group.com.tidnb.tidnb`.
+  * Created `ios/TidnbWidgetsExtension/TidnbWidgets.swift` featuring SwiftUI WidgetKit implementations for Small, Medium, and Accessory (Circular / Inline Complications) reading from App Group `group.com.tidnb.tidnb`.
   * Registered `CFBundleURLTypes` for `tidnb://` scheme in `ios/Runner/Info.plist`.
 * **Testing & Verification:**
   * Added unit test suite `test/core/home_widget_service_test.dart` verifying data serialization, countdown formatting, and platform channel synchronization.
   * Added controller tests in `test/state/tidnb_controller_test.dart`.
-  * Total suite now stands at **66 / 66 tests passing with 93.49% overall coverage** (threshold $\ge 80\%$).
-  * Built debug APK (`flutter build apk --debug`) cleanly with 0 native errors.
+
+### Module 8: TIDNB Pro Lifetime Unlock (StoreKit / Play)
+* **Core Licensing Service:** Created `lib/core/services/pro_licensing_service.dart` with `ProLicensingService`, `ProRestoreResult`, `LocalProLicensingService` (`SharedPreferences` receipt cache with timeout safeguard + `in_app_purchase` non-consumable `tidnb_pro_lifetime` flow and offline restore message fallback), and deterministic `MockProLicensingService`.
+* **State Integration:** Updated `TidnbController` to expose `isPro`, `proReceiptToken`, `activeVaultLimit` (5 for Free Pilot, 999999 for Pro Lifetime), `isVaultLimitReached`, `unlockProLifetime()`, and `restoreProPurchases()`, enforcing the 5-vault Free Pilot cap inside `logUrge()` with non-blocking widget snapshot sync.
+* **Presentation Integration:**
+  * `SettingsScreen`: Updated `_LicensingCard` and `_showProDialog` to reactively reflect `FREE PILOT` vs `PRO LIFETIME [ACTIVE]`, support one-tap unlock (`confirm_unlock_pro_button`), display cached receipt tokens, and restore cached/store purchases (`restore_purchases_button`).
+  * `LogUrgeSheet`: Wrapped sheet content in `ListenableBuilder`, guarded `_lockIntoVault()` against `isVaultLimitReached`, and added `_buildVaultLimitView(context)` displaying `⚠️ ACTIVE VAULT LIMIT (5/5)` with inline Pro unlock (`limit_unlock_pro_button`) and deck dismiss (`limit_view_vaults_button`).
+
+---
+
+## Audit Hardening & Media Export Updates
+
+* **Brag Card PNG Capture & Native Instagram/Gallery Share:**
+  * Updated `lib/presentation/brag_card/brag_card_screen.dart` with real `RepaintBoundary` PNG rasterization (`pixelRatio: 3.0`), Photos/Gallery export via `Gal.putImageBytes` (`NSPhotoLibraryAddUsageDescription` / `WRITE_EXTERNAL_STORAGE` maxSdk 29), and OS Share Sheet sharing (`SharePlus.instance.share` with `XFile` image/png + copied caption).
+* **OS Widgets Redesign & Deep-Link / SQLite Concurrency Fixes:**
+  * Redesigned Android & iOS widgets (`2×1` Counters, `4×1` Status strip, interactive Urge Counters widget with live `+` craving counter via `TidnbWidgetsExtension.appex` AppIntents / `TidnbUrgeCounterWidgetProvider`).
+  * Updated `ios/TidnbWidgetsExtension/TidnbWidgets.swift` deep links to `tidnb://log_urge?homeWidget` so `home_widget` triggers cleanly, and added `PRAGMA busy_timeout = 3000` in `TidnbUrgeCounterWidgetProvider.kt`.
+* **3rd-Party Audit Log (`AUD-001`–`AUD-015` — `124 / 124` Tests, `95.38%` Global Coverage):**
+  * **AUD-001–AUD-007:** Hardened multi-page Unicode PDF generation, CWE-1236 CSV sanitization, finite numeric bounds (`<= 168` hours), notification permission revocation feedback, IAP empty-receipt fast-fail & tamper-tag verification, and optional release keystore wiring.
+  * **AUD-008–AUD-010:** Added iOS `PrivacyInfo.xcprivacy` across all 3 targets, synced extension `FLUTTER_BUILD_NAME`/`FLUTTER_BUILD_NUMBER`, enabled Android R8 shrinking + `proguard-rules.pro`, set `launchMode="singleTask"`, relaxed MIME prefix handling, upgraded notification importance to `IMPORTANCE_HIGH` with vibration, and guarded widget SQL increments to `status = 'active_vault'`.
+  * **AUD-011–AUD-015:** Added `.isFinite` & programmatic `ArgumentError` guards in `UserBaseline`, `TidnbEngine`, `TidnbController`, and `HeroMetricHeader`; enforced `https://`-only in `ShareUrlSanitizer`; added native `TidnbShareExtension` + App Group `tidnb://share` handoff in `AppDelegate.swift` and `TidnbApp`; clarified `gal` iOS/Android permissions; enforced `>= 80%` CI coverage gate and synchronized all project docs & skills.

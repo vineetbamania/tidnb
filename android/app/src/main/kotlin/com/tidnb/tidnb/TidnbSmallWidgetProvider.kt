@@ -19,12 +19,10 @@ class TidnbSmallWidgetProvider : HomeWidgetProvider() {
             try {
                 val views = RemoteViews(context.packageName, R.layout.tidnb_small_widget).apply {
                     val freedomDays = widgetData.getString("headline_freedom_days", "+0.0D") ?: "+0.0D"
-                    val savedAmount = widgetData.getString("headline_saved_amount", "INR 0 SAVED") ?: "INR 0 SAVED"
-                    val streak = widgetData.getString("restraint_streak_label", "🔥 0-DAY STREAK") ?: "🔥 0-DAY STREAK"
+                    val savedAmount = widgetData.getString("headline_saved_amount", "₹0 SAVED") ?: "₹0 SAVED"
 
                     setTextViewText(R.id.widget_freedom_days, freedomDays)
                     setTextViewText(R.id.widget_saved_amount, savedAmount)
-                    setTextViewText(R.id.widget_streak_label, streak)
 
                     val pendingIntent = HomeWidgetLaunchIntent.getActivity(
                         context,

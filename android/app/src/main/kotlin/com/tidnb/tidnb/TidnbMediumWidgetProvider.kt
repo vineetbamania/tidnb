@@ -3,6 +3,7 @@ package com.tidnb.tidnb
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.SharedPreferences
+import android.graphics.Color
 import android.net.Uri
 import android.widget.RemoteViews
 import es.antonborri.home_widget.HomeWidgetLaunchIntent
@@ -18,17 +19,23 @@ class TidnbMediumWidgetProvider : HomeWidgetProvider() {
         appWidgetIds.forEach { widgetId ->
             try {
                 val views = RemoteViews(context.packageName, R.layout.tidnb_medium_widget).apply {
+                    val activeCount = widgetData.getString("active_vault_count", "0")?.toIntOrNull() ?: 0
                     val countdown = widgetData.getString("vault_countdown", "ALL CLEAR") ?: "ALL CLEAR"
                     val title = widgetData.getString("vault_title", "VAULT CLEAR") ?: "VAULT CLEAR"
-                    val verdict = widgetData.getString("vault_verdict", "[/// ZERO LOCKS ///]") ?: "[/// ZERO LOCKS ///]"
-                    val price = widgetData.getString("vault_price", "INR 0") ?: "INR 0"
-                    val resisted = widgetData.getString("vault_resisted_count", "⚡ 0 cravings resisted") ?: "⚡ 0 cravings resisted"
 
-                    setTextViewText(R.id.widget_vault_countdown, countdown)
-                    setTextViewText(R.id.widget_vault_title, title)
-                    setTextViewText(R.id.widget_vault_verdict, verdict)
-                    setTextViewText(R.id.widget_vault_price, price)
-                    setTextViewText(R.id.widget_vault_resisted, resisted)
+                    val isLocked = activeCount > 0 || (title != "VAULT CLEAR" && countdown != "ALL CLEAR")
+                    val statusText = if (isLocked) {
+                        val lockLabel = if (activeCount > 0) "$activeCount LOCKED" else "1 LOCKED"
+                        "● $lockLabel • $countdown"
+                    } else {
+                        "● ALL CLEAR"
+                    }
+                    val detailText = if (isLocked) title else "No active cooling vaults"
+                    val statusColor = Color.parseColor(if (isLocked) "#FFB300" else "#CCFF00")
+
+                    setTextViewText(R.id.widget_status_label, statusText)
+                    setTextColor(R.id.widget_status_label, statusColor)
+                    setTextViewText(R.id.widget_vault_title, detailText)
 
                     val logUrgeIntent = HomeWidgetLaunchIntent.getActivity(
                         context,

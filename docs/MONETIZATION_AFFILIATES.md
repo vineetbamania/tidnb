@@ -7,38 +7,39 @@
 
 ## 1. The Strategy: "Prove Value Before Asking"
 
-Most personal finance apps fail in price-sensitive markets (such as India) because they charge recurring upfront subscriptions ($4.99/mo or ₹299/mo) before delivering demonstrable value.
+Most personal finance apps fail in price-sensitive markets (such as India) because they charge recurring upfront subscriptions (\$4.99/mo or ₹299/mo) before delivering demonstrable value.
 
 TIDNB inverts this pattern:
-1. **100% Free & Ad-Free for First 30 Days:** Users experience zero friction, zero ads, zero feature paywalls.
-2. **Value Proof on Day 30:** On the 1st of the next month, the app generates the **Monthly Ghost Portfolio** showing the exact rupees saved (e.g., *"You survived 4 urges and saved ₹32,400 this month"*).
-3. **Pay-Out-Of-Savings Unlock:** The user is prompted to unlock **TIDNB Pro Lifetime (₹499 – ₹799)** using a tiny fraction (~2–3%) of the money the app demonstrably saved them.
+1. **Free Pilot Tier (Up to 5 Concurrent Vaults):** Users experience zero friction, zero ads, and full access to the deterministic engine, Ghost Portfolio, PDF slip export, and Trophy Brag Cards.
+2. **Value Proof:** Users see real rupees saved, Freedom Days won, and their **Monthly Ghost Portfolio** wealth projection before encountering any upgrade prompt.
+3. **Pay-Out-Of-Savings Unlock:** Once a user manages >5 concurrent cooling-off vaults or chooses to support local-first development from Settings, they can unlock **TIDNB Pro Lifetime** (fallback display `₹1,999`, localized automatically via StoreKit / Google Play Billing).
 
 ---
 
 ## 2. Revenue Streams
 
-### Stream 1: TIDNB Pro Lifetime Unlock (Primary)
-- **Model:** One-time In-App Purchase (IAP) via Google Play Billing / Apple StoreKit.
-- **Trigger:** Post-Ghost Portfolio review or when user attempts to exceed 3 active vaults simultaneously.
-- **Value Proposition:**
-  - Unlimited active vaults.
-  - Deep Impulse Pattern Insights (e.g., late-night shopping distribution, category breakdown).
+### Stream 1: TIDNB Pro Lifetime Unlock (**Shipped in v1.0**)
+- **Model:** One-time non-consumable In-App Purchase (`tidnb_pro_lifetime`) via Google Play Billing / Apple StoreKit.
+- **Trigger:** When user attempts to exceed **5 active cooling-off vaults** simultaneously on Free Pilot, or taps **UNLOCK PRO** inside Machine Config ([`SettingsScreen`](file:///Users/garimabamania/Work/Apps/tidnb/lib/presentation/settings/settings_screen.dart)).
+- **Shipped Scope (v1.0):**
+  - Unlimited active cooling-off vaults (lifts the 5-vault Free Pilot cap).
+  - Offline/cached purchase restoration backed by store verification + cryptographic receipt tag consistency check.
+- **Post-MVP Roadmap:**
+  - Deep Impulse Pattern Insights breakdowns beyond local baseline insights.
   - Custom Freedom Clock targets (e.g., "Quit toxic job by September").
-  - Unlimited Ghost Portfolio export to PDF / High-res images.
+  - Tiered Pro export gates if introduced in future releases.
 
-### Stream 2: "Rent Before You Regret" Affiliate Hooks
-- **Trigger:** When an urge receives a `DUST COLLECTOR` stamp (e.g., ₹2,50,000 Sony A7IV camera, ₹60,000 PlayStation 5, high-end trekking gear).
-- **UX Treatment:** Non-intrusive card below the Cost-Per-Use breakdown:
-  > *"Only need this for a weekend trip? Rent it for ₹1,800 on SharePal instead of spending ₹2,50,000."*
-- **Partnerships (India):** SharePal, Rentomojo, Furlenco, Muthoot.
-- **Affiliate Link Protocol:** Sanitized outgoing affiliate links with zero cookie fingerprinting or personal baseline transmission.
+### Stream 2: "Rent Before You Regret" Affiliate Hooks (**Post-MVP Roadmap — Not Shipped in v1.0**)
+- **Planned Trigger:** When an urge receives a `DUST COLLECTOR` stamp (e.g., ₹2,50,000 camera or ₹60,000 console).
+- **Planned UX Treatment:** Non-intrusive card below the Cost-Per-Use breakdown:
+  > *"Only need this for a weekend trip? Rent it instead of spending ₹2,50,000."*
+- **Affiliate Link Protocol:** Sanitized outgoing links with zero cookie fingerprinting or personal baseline transmission.
 
-### Stream 3: High-Intent Wealth Lock-In Referrals
-- **Trigger:** Only when a user permanently kills a major urge (e.g., taps "Kill Urge" on a ₹1,00,000 purchase).
-- **UX Treatment:**
-  > *"You just kept ₹1,00,000 in your pocket. Move it into a liquid fund or high-yield FD before the urge returns."*
-- **Partnerships:** Regulated mutual fund & digital gold platforms (Groww, Zerodha Coin, INDmoney, Jar).
+### Stream 3: High-Intent Wealth Lock-In Referrals (**Post-MVP Roadmap — Not Shipped in v1.0**)
+- **Planned Trigger:** Only when a user permanently kills a major urge (e.g., taps "Kill Urge" on a ₹1,00,000 purchase).
+- **Planned UX Treatment:**
+  > *"You just kept ₹1,00,000 in your pocket. Consider moving it into a liquid fund or high-yield FD before the urge returns."*
+- **Status:** Intentionally excluded from v1.0 to maintain strict zero-network runtime purity (`tidnb` makes zero outgoing HTTP calls).
 
 ---
 

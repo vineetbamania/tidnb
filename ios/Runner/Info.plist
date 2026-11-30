@@ -26,6 +26,10 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>TIDNB saves your Trophy Brag Card PNG images to your Photo Library so you can post them to Instagram or other apps.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>TIDNB only saves Trophy Brag Card PNG images and never reads your existing Photo Library; declared for PhotoKit plugin binary compatibility.</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
