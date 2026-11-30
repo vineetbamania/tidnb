@@ -1,0 +1,378 @@
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/theme/tidnb_theme.dart';
+import '../../core/utils/currency_formatter.dart';
+import '../../domain/models/urge_item.dart';
+import '../../state/tidnb_controller.dart';
+import '../home/widgets/verdict_stamp_badge.dart';
+
+/// Surface 3: The 15-Second Logging Sheet (Bottom Modal) (§3 Surface 3).
+/// 1. Item & Price
+/// 2. Two Quick Taps: Realistic Usage Frequency + Payment Mode (+ optional Category)
+/// 3. Instant Verdict Stamp with haptic feedback before locking into vault.
+class LogUrgeSheet extends StatefulWidget {
+  const LogUrgeSheet({super.key, required this.controller});
+
+  final TidnbController controller;
+
+  @override
+  State<LogUrgeSheet> createState() => _LogUrgeSheetState();
+}
+
+class _LogUrgeSheetState extends State<LogUrgeSheet> {
+  final _formKey = GlobalKey<FormState>();
+  final _titleController = TextEditingController();
+  final _priceController = TextEditingController();
+
+  UsageFrequency _usage = UsageFrequency.weekends;
+  PaymentMode _paymentMode = PaymentMode.cashUpi;
+  UrgeCategory _category = UrgeCategory.gadgetsElectronics;
+
+  UrgeItem? _lockedResult;
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    _priceController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _lockIntoVault() async {
+    if (!_formKey.currentState!.validate() || _saving) return;
+    setState(() => _saving = true);
+
+    final item = await widget.controller.logUrge(
+      title: _titleController.text.trim(),
+      price: double.parse(_priceController.text.trim()),
+      usageFrequency: _usage,
+      paymentMode: _paymentMode,
+      category: _category,
+    );
+
+    if (!mounted) return;
+    HapticFeedback.heavyImpact();
+    setState(() {
+      _lockedResult = item;
+      _saving = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+
+    return Container(
+      padding: EdgeInsets.fromLTRB(24, 20, 24, 24 + bottomInset),
+      decoration: const BoxDecoration(
+        color: TidnbColors.surface,
+        border: Border(top: BorderSide(color: TidnbColors.border)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: _lockedResult != null
+            ? _InstantVerdictView(
+                item: _lockedResult!,
+                onDone: () => Navigator.of(context).pop(),
+              )
+            : _buildForm(context),
+      ),
+    );
+  }
+
+  Widget _buildForm(BuildContext context) {
+    return Form(
+      key: _formKey,
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  '15-SECOND URGE LOG',
+                  style: TidnbTheme.monoStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: TidnbColors.electricLime,
+                    letterSpacing: 1.4,
+                  ),
+                ),
+                IconButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: const Icon(Icons.close, size: 20),
+                  color: TidnbColors.mutedText,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            TextFormField(
+              key: const Key('urge_title_field'),
+              controller: _titleController,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(
+                labelText: 'ITEM OR TEMPTATION',
+                hintText: 'e.g. Sony A7 IV Camera, Zomato late night',
+              ),
+              validator: (v) =>
+                  (v == null || v.trim().isEmpty) ? 'Enter item name' : null,
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              key: const Key('urge_price_field'),
+              controller: _priceController,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              style: TidnbTheme.monoStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+              ),
+              decoration: const InputDecoration(
+                labelText: 'PRICE (₹)',
+                hintText: 'e.g. 185000',
+              ),
+              validator: (v) {
+                final val = double.tryParse(v?.trim() ?? '');
+                if (val == null || val <= 0) return 'Enter a valid price';
+                return null;
+              },
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'REALISTIC USAGE FREQUENCY',
+              style: TidnbTheme.monoStyle(
+                fontSize: 10,
+                color: TidnbColors.mutedText,
+                letterSpacing: 1.2,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: UsageFrequency.values.map((freq) {
+                final selected = _usage == freq;
+                return Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                      right: freq != UsageFrequency.rarely ? 8 : 0,
+                    ),
+                    child: _TapChip(
+                      key: Key('usage_${freq.name}'),
+                      label: freq.label.toUpperCase(),
+                      selected: selected,
+                      onTap: () => setState(() => _usage = freq),
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'PAYMENT MODE',
+              style: TidnbTheme.monoStyle(
+                fontSize: 10,
+                color: TidnbColors.mutedText,
+                letterSpacing: 1.2,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: PaymentMode.values.map((mode) {
+                final selected = _paymentMode == mode;
+                return Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                      right: mode == PaymentMode.cashUpi ? 8 : 0,
+                    ),
+                    child: _TapChip(
+                      key: Key('payment_${mode.name}'),
+                      label: mode.label.toUpperCase(),
+                      selected: selected,
+                      accentColor: mode == PaymentMode.emi
+                          ? TidnbColors.safetyVermilion
+                          : TidnbColors.electricLime,
+                      onTap: () => setState(() => _paymentMode = mode),
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 16),
+            DropdownButtonFormField<UrgeCategory>(
+              key: const Key('urge_category_dropdown'),
+              initialValue: _category,
+              dropdownColor: TidnbColors.surfaceElevated,
+              decoration: const InputDecoration(labelText: 'CATEGORY'),
+              items: UrgeCategory.values
+                  .map(
+                    (c) => DropdownMenuItem(
+                      value: c,
+                      child: Text(
+                        c.label,
+                        style: const TextStyle(fontSize: 14),
+                      ),
+                    ),
+                  )
+                  .toList(),
+              onChanged: (val) {
+                if (val != null) setState(() => _category = val);
+              },
+            ),
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              height: 54,
+              child: ElevatedButton(
+                key: const Key('submit_urge_button'),
+                onPressed: _saving ? null : _lockIntoVault,
+                child: Text(_saving ? 'EVALUATING...' : 'RUN ENGINE & LOCK →'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TapChip extends StatelessWidget {
+  const _TapChip({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.accentColor = TidnbColors.electricLime,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final Color accentColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: selected
+              ? accentColor.withValues(alpha: 0.16)
+              : TidnbColors.obsidian,
+          border: Border.all(
+            color: selected ? accentColor : TidnbColors.border,
+            width: selected ? 1.4 : 1,
+          ),
+          borderRadius: BorderRadius.circular(2),
+        ),
+        child: Text(
+          label,
+          style: TidnbTheme.monoStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w800,
+            color: selected ? accentColor : TidnbColors.mutedText,
+            letterSpacing: 0.8,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _InstantVerdictView extends StatelessWidget {
+  const _InstantVerdictView({required this.item, required this.onDone});
+
+  final UrgeItem item;
+  final VoidCallback onDone;
+
+  @override
+  Widget build(BuildContext context) {
+    final lockDays = item.unlockAt.difference(item.createdAt).inDays;
+    final lockHours = item.unlockAt.difference(item.createdAt).inHours;
+    final lockDisplay = lockDays >= 2
+        ? '$lockDays-DAY COOLING-OFF VAULT'
+        : '$lockHours-HOUR SANITY LOCK';
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'VERDICT STAMPED',
+          style: TidnbTheme.monoStyle(
+            fontSize: 11,
+            color: TidnbColors.mutedText,
+            letterSpacing: 1.4,
+          ),
+        ),
+        const SizedBox(height: 12),
+        VerdictStampBadge(verdict: item.verdict),
+        const SizedBox(height: 12),
+        Text(item.title, style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 4),
+        Text(
+          CurrencyFormatter.formatExact(item.price),
+          style: TidnbTheme.monoStyle(
+            fontSize: 26,
+            fontWeight: FontWeight.w900,
+            color: TidnbColors.offWhite,
+          ),
+        ),
+        const SizedBox(height: 14),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: TidnbColors.obsidian,
+            border: Border.all(color: TidnbColors.border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                lockDisplay,
+                style: TidnbTheme.monoStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  color: TidnbColors.electricLime,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                item.verdict.shortReason,
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+              if (item.verdict == VerdictStamp.dustCollector &&
+                  item.estimatedCostPerUse != null) ...[
+                const SizedBox(height: 6),
+                Text(
+                  'Cost per outing: ${CurrencyFormatter.formatExact(item.estimatedCostPerUse!)}',
+                  style: TidnbTheme.monoStyle(
+                    fontSize: 12,
+                    color: TidnbColors.amberWarning,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        SizedBox(
+          width: double.infinity,
+          height: 52,
+          child: ElevatedButton(
+            key: const Key('verdict_done_button'),
+            onPressed: onDone,
+            child: const Text('SEAL IN VAULT'),
+          ),
+        ),
+      ],
+    );
+  }
+}

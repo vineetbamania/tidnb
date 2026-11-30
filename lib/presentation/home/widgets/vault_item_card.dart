@@ -1,0 +1,186 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../../app/theme/tidnb_theme.dart';
+import '../../../core/utils/currency_formatter.dart';
+import '../../../domain/models/urge_item.dart';
+import 'verdict_stamp_badge.dart';
+
+/// Surface 1 Middle Element: Clean Cooling-Off Vault item showing ONLY:
+/// 1) Item Name & Price, 2) Countdown Timer, 3) Single Verdict Stamp (§3 Surface 1).
+/// Tapping opens a minimal action bar to Kill the Urge or resolve after lock.
+class VaultItemCard extends StatelessWidget {
+  const VaultItemCard({
+    super.key,
+    required this.item,
+    required this.now,
+    required this.onKillUrge,
+    required this.onMarkBought,
+  });
+
+  final UrgeItem item;
+  final DateTime now;
+  final VoidCallback onKillUrge;
+  final VoidCallback onMarkBought;
+
+  String _formatCountdown(Duration remaining) {
+    if (remaining == Duration.zero) return 'CLEARED';
+    final days = remaining.inDays;
+    final hours = remaining.inHours % 24;
+    if (days >= 1) {
+      return '${days}D ${hours}H LEFT';
+    }
+    final mins = remaining.inMinutes % 60;
+    return '${hours}H ${mins}M LEFT';
+  }
+
+  void _showActionsSheet(BuildContext context) {
+    final unlocked = item.isLockExpired(now);
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: TidnbColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(4)),
+      ),
+      builder: (ctx) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                VerdictStampBadge(verdict: item.verdict),
+                const SizedBox(height: 12),
+                Text(
+                  item.title,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  CurrencyFormatter.formatExact(item.price),
+                  style: TidnbTheme.monoStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    color: TidnbColors.offWhite,
+                  ),
+                ),
+                if (item.verdict == VerdictStamp.dustCollector &&
+                    item.estimatedCostPerUse != null) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    'EST. COST PER USE: ${CurrencyFormatter.formatExact(item.estimatedCostPerUse!)} / OUTING — CONSIDER RENTING FIRST',
+                    style: TidnbTheme.monoStyle(
+                      fontSize: 11,
+                      color: TidnbColors.amberWarning,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: ElevatedButton(
+                    onPressed: () {
+                      Navigator.of(ctx).pop();
+                      onKillUrge();
+                    },
+                    child: const Text('KILL THE URGE • CLAIM SAVINGS'),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: unlocked
+                          ? TidnbColors.offWhite
+                          : TidnbColors.mutedText,
+                      side: const BorderSide(color: TidnbColors.border),
+                      shape: const RoundedRectangleBorder(
+                        borderRadius: BorderRadius.all(Radius.circular(2)),
+                      ),
+                    ),
+                    onPressed: () {
+                      Navigator.of(ctx).pop();
+                      onMarkBought();
+                    },
+                    child: Text(
+                      unlocked
+                          ? 'BOUGHT ANYWAY'
+                          : 'LOCKED (${_formatCountdown(item.remainingLockDuration(now))})',
+                      style: TidnbTheme.monoStyle(
+                        fontSize: 12,
+                        color: unlocked
+                            ? TidnbColors.offWhite
+                            : TidnbColors.mutedText,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final remaining = item.remainingLockDuration(now);
+    return InkWell(
+      onTap: () => _showActionsSheet(context),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: TidnbColors.surface,
+          border: Border.all(color: TidnbColors.border),
+          borderRadius: BorderRadius.circular(2),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    CurrencyFormatter.formatExact(item.price),
+                    style: TidnbTheme.monoStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: TidnbColors.offWhite,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                VerdictStampBadge(verdict: item.verdict),
+                const SizedBox(height: 8),
+                Text(
+                  _formatCountdown(remaining),
+                  style: TidnbTheme.monoStyle(
+                    fontSize: 11,
+                    color: TidnbColors.mutedText,
+                    letterSpacing: 0.8,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

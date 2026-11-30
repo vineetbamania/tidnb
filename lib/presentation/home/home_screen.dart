@@ -1,0 +1,132 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/theme/tidnb_theme.dart';
+import '../../state/tidnb_controller.dart';
+import '../logging/log_urge_sheet.dart';
+import '../vault_drawer/vault_trends_screen.dart';
+import 'widgets/hero_metric_header.dart';
+import 'widgets/vault_item_card.dart';
+
+/// Surface 1: The Home Screen (Single Focus View) (§3 Surface 1).
+/// Editorial cover page — no graphs, no ads, no clutter.
+/// Displays ONLY three elements:
+/// 1) Hero Metric (Top)
+/// 2) Active Cooling-Off Vaults (Middle)
+/// 3) Primary Action Button `+ Log an Urge` (Bottom thumb zone)
+class HomeScreen extends StatelessWidget {
+  const HomeScreen({super.key, required this.controller});
+
+  final TidnbController controller;
+
+  void _openLogUrgeSheet(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => LogUrgeSheet(controller: controller),
+    );
+  }
+
+  void _openVaultDrawer(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => VaultTrendsScreen(controller: controller),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final vaults = controller.activeVaults;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          'TIDNB',
+          style: TidnbTheme.monoStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w900,
+            color: TidnbColors.offWhite,
+            letterSpacing: 3.0,
+          ),
+        ),
+        actions: [
+          IconButton(
+            key: const Key('open_vault_drawer_button'),
+            tooltip: 'Vault & Trends',
+            onPressed: () => _openVaultDrawer(context),
+            icon: const Icon(Icons.layers_outlined),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // 1. Hero Metric (Top)
+              HeroMetricHeader(
+                savedThisMonth: controller.savedThisMonth,
+                freedomDays: controller.freedomDaysThisMonth,
+                showFreedomDays: controller.showFreedomDays,
+                onToggle: controller.toggleHeroMetric,
+              ),
+              const SizedBox(height: 24),
+              // 2. Active Cooling-Off Vaults (Middle)
+              Text(
+                'ACTIVE COOLING-OFF VAULTS (${vaults.length})',
+                style: TidnbTheme.monoStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  color: TidnbColors.mutedText,
+                  letterSpacing: 1.4,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Expanded(
+                child: vaults.isEmpty
+                    ? Center(
+                        child: Text(
+                          'VAULT CLEAR.\nLOG AN URGE BEFORE YOU BUY.',
+                          textAlign: TextAlign.center,
+                          style: TidnbTheme.monoStyle(
+                            fontSize: 12,
+                            color: TidnbColors.mutedText,
+                            letterSpacing: 1.2,
+                          ),
+                        ),
+                      )
+                    : ListView.separated(
+                        itemCount: vaults.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 10),
+                        itemBuilder: (context, index) {
+                          final item = vaults[index];
+                          return VaultItemCard(
+                            item: item,
+                            now: now,
+                            onKillUrge: () => controller.killUrge(item.id),
+                            onMarkBought: () => controller.markBought(item.id),
+                          );
+                        },
+                      ),
+              ),
+              const SizedBox(height: 16),
+              // 3. Primary Action Button (Bottom thumb zone)
+              SizedBox(
+                width: double.infinity,
+                height: 58,
+                child: ElevatedButton(
+                  key: const Key('log_urge_button'),
+                  onPressed: () => _openLogUrgeSheet(context),
+                  child: const Text('+ Log an Urge'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

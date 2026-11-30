@@ -1,0 +1,88 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../../app/theme/tidnb_theme.dart';
+import '../../../core/utils/currency_formatter.dart';
+
+/// Surface 1 Top Element: Single bold Hero Metric toggled with a single tap
+/// between **Total Saved This Month** and **Freedom Days Earned** (§3 Surface 1).
+class HeroMetricHeader extends StatelessWidget {
+  const HeroMetricHeader({
+    super.key,
+    required this.savedThisMonth,
+    required this.freedomDays,
+    required this.showFreedomDays,
+    required this.onToggle,
+  });
+
+  final double savedThisMonth;
+  final double freedomDays;
+  final bool showFreedomDays;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = showFreedomDays
+        ? 'FREEDOM DAYS EARNED'
+        : 'TOTAL SAVED THIS MONTH';
+
+    final formattedDays = freedomDays >= 10
+        ? '+${freedomDays.round()} Days'
+        : '+${freedomDays.toStringAsFixed(1)} Days';
+
+    final metricValue = showFreedomDays
+        ? formattedDays
+        : CurrencyFormatter.formatExact(savedThisMonth);
+
+    return GestureDetector(
+      key: const Key('hero_metric_toggle'),
+      onTap: onToggle,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: TidnbColors.surface,
+          border: Border.all(color: TidnbColors.border),
+          borderRadius: BorderRadius.circular(2),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  label,
+                  style: TidnbTheme.monoStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: TidnbColors.mutedText,
+                    letterSpacing: 1.4,
+                  ),
+                ),
+                Text(
+                  'TAP TO FLIP ⇄',
+                  style: TidnbTheme.monoStyle(
+                    fontSize: 10,
+                    color: TidnbColors.mutedText,
+                    letterSpacing: 1.0,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              metricValue,
+              style: TidnbTheme.monoStyle(
+                fontSize: 42,
+                fontWeight: FontWeight.w900,
+                color: TidnbColors.electricLime,
+                letterSpacing: -1.5,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
