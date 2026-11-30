@@ -283,15 +283,19 @@ class _StatRow extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          label,
-          style: TidnbTheme.monoStyle(
-            fontSize: 11,
-            color: TidnbColors.mutedText,
+        Expanded(
+          child: Text(
+            label,
+            style: TidnbTheme.monoStyle(
+              fontSize: 11,
+              color: TidnbColors.mutedText,
+            ),
           ),
         ),
+        const SizedBox(width: 8),
         Text(
           value,
+          textAlign: TextAlign.right,
           style: TidnbTheme.monoStyle(
             fontSize: 13,
             fontWeight: FontWeight.w800,

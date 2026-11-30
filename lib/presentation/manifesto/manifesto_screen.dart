@@ -208,14 +208,17 @@ class _FormulaRow extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              name,
-              style: TidnbTheme.monoStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
-                color: TidnbColors.offWhite,
+            Expanded(
+              child: Text(
+                name,
+                style: TidnbTheme.monoStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  color: TidnbColors.offWhite,
+                ),
               ),
             ),
+            const SizedBox(width: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(
@@ -319,21 +322,25 @@ class _StampDetailRow extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                border: Border.all(color: color, width: 1.5),
-                borderRadius: BorderRadius.circular(2),
-              ),
-              child: Text(
-                stamp,
-                style: TidnbTheme.monoStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w900,
-                  color: color,
+            Flexible(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  border: Border.all(color: color, width: 1.5),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+                child: Text(
+                  stamp,
+                  overflow: TextOverflow.ellipsis,
+                  style: TidnbTheme.monoStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w900,
+                    color: color,
+                  ),
                 ),
               ),
             ),
+            const SizedBox(width: 8),
             Text(
               lockPeriod,
               style: TidnbTheme.monoStyle(

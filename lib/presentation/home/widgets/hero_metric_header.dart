@@ -51,33 +51,42 @@ class HeroMetricHeader extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  label,
-                  style: TidnbTheme.monoStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: TidnbColors.mutedText,
-                    letterSpacing: 1.4,
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TidnbTheme.monoStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: TidnbColors.mutedText,
+                      letterSpacing: 1.1,
+                    ),
                   ),
                 ),
+                const SizedBox(width: 8),
                 Text(
                   'TAP TO FLIP ⇄',
                   style: TidnbTheme.monoStyle(
                     fontSize: 10,
                     color: TidnbColors.mutedText,
-                    letterSpacing: 1.0,
+                    letterSpacing: 0.8,
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 12),
-            Text(
-              metricValue,
-              style: TidnbTheme.monoStyle(
-                fontSize: 42,
-                fontWeight: FontWeight.w900,
-                color: TidnbColors.electricLime,
-                letterSpacing: -1.5,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                metricValue,
+                style: TidnbTheme.monoStyle(
+                  fontSize: 42,
+                  fontWeight: FontWeight.w900,
+                  color: TidnbColors.electricLime,
+                  letterSpacing: -1.5,
+                ),
               ),
             ),
           ],

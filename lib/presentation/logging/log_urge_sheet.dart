@@ -271,13 +271,20 @@ class _TapChip extends StatelessWidget {
           ),
           borderRadius: BorderRadius.circular(2),
         ),
-        child: Text(
-          label,
-          style: TidnbTheme.monoStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w800,
-            color: selected ? accentColor : TidnbColors.mutedText,
-            letterSpacing: 0.8,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              maxLines: 1,
+              style: TidnbTheme.monoStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+                color: selected ? accentColor : TidnbColors.mutedText,
+                letterSpacing: 0.8,
+              ),
+            ),
           ),
         ),
       ),
