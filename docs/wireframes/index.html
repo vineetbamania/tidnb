@@ -936,6 +936,97 @@
         width: 100%;
       }
     }
+
+    /* Social 9:16 Story Card Generator */
+    .story-card-stage {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .story-card-preview {
+      width: 100%;
+      aspect-ratio: 9/16;
+      max-height: 560px;
+      background: var(--obsidian);
+      background-image: radial-gradient(circle, #242424 1.2px, transparent 1.2px);
+      background-size: 16px 16px;
+      border: 3px solid var(--border-hard);
+      box-shadow: 6px 6px 0px #000;
+      border-radius: 4px;
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .story-card-preview::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 6px;
+      background: var(--electric-lime);
+    }
+
+    .story-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 2.5px;
+      color: var(--electric-lime);
+      text-transform: uppercase;
+    }
+
+    .story-headline {
+      font-size: 24px;
+      font-weight: 900;
+      line-height: 1.15;
+      letter-spacing: -0.5px;
+      margin-top: 12px;
+    }
+
+    .story-impact-badge {
+      background: var(--surface);
+      border: 2px solid var(--border-hard);
+      box-shadow: 4px 4px 0px #000;
+      padding: 16px;
+      border-radius: 2px;
+      margin: 14px 0;
+    }
+
+    /* OS Widgets Container Simulation */
+    .widgets-container {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .widget-preview-box {
+      background: #181818;
+      border: 2px solid var(--border-hard);
+      box-shadow: 4px 4px 0px #000;
+      border-radius: 18px;
+      padding: 16px;
+      position: relative;
+    }
+
+    .widget-label-tag {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 800;
+      color: var(--muted);
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+    }
+
   </style>
 </head>
 <body>
@@ -952,8 +1043,11 @@
       <button class="nav-tab" onclick="switchTab('logging')">Surface 3: 15s Log Modal</button>
       <button class="nav-tab" onclick="switchTab('vault')">Surface 2: Vault & Trends</button>
       <button class="nav-tab" onclick="switchTab('settings')">⚙ Settings & Config</button>
+      <button class="nav-tab" onclick="switchTab('social-card')">🏆 Social Brag Card</button>
+      <button class="nav-tab" onclick="switchTab('widgets')">📱 OS Widgets</button>
+      <button class="nav-tab" onclick="switchTab('manifesto')">📖 Manifesto & FAQ</button>
       <button class="nav-tab" onclick="switchTab('onboarding')">0: Baseline Setup</button>
-      <button class="nav-tab" onclick="switchTab('all-flow')">⚡ All 4 Surfaces Flow</button>
+      <button class="nav-tab" onclick="switchTab('all-flow')">⚡ All Surfaces Artboard</button>
     </div>
 
     <div class="toolbar-tools">
@@ -1205,6 +1299,166 @@
             </div>
           </section>
 
+
+
+          <!-- 6. SOCIAL BRAG CARD GENERATOR -->
+          <section class="screen-view" id="screen-social-card">
+            <div class="app-nav">
+              <div class="app-title">TROPHY BRAG CARD</div>
+              <button class="icon-btn" onclick="switchTab('home')">BACK ➔</button>
+            </div>
+
+            <!-- Format Toggle -->
+            <div style="display:flex; gap:8px; margin-bottom:14px;">
+              <button class="segment-chip active" id="card-toggle-freedom" onclick="setCardMode('freedom')">FREEDOM FOCUS</button>
+              <button class="segment-chip" id="card-toggle-cost" onclick="setCardMode('cost')">COST-PER-USE</button>
+            </div>
+
+            <!-- 9:16 Vertical Story Mockup -->
+            <div class="story-card-stage">
+              <div class="story-card-preview" id="story-card-target">
+                <div>
+                  <div class="story-tag">THINGS I DID NOT BUY</div>
+                  <div class="story-headline" id="story-headline-text">
+                    I WALKED AWAY FROM A <span style="color:var(--electric-lime);">₹2,49,990</span> SONY A7 IV CAMERA TODAY.
+                  </div>
+                </div>
+
+                <div class="story-impact-badge" id="story-impact-box">
+                  <div style="font-family:var(--font-mono); font-size:10px; color:var(--muted); letter-spacing:1.2px;">FREEDOM WON</div>
+                  <div style="font-size:36px; font-weight:900; color:var(--electric-lime); line-height:1.0; margin-top:4px;">+45.8 DAYS</div>
+                  <div style="font-family:var(--font-mono); font-size:11px; color:var(--off-white); margin-top:6px;">
+                    Independence from toxic jobs or client desperation.
+                  </div>
+                </div>
+
+                <div>
+                  <div class="stamp-badge stamp-emi-trap" style="font-size:12px; padding:6px 10px; margin-bottom:12px;">
+                    /// AVOIDED EMI TRAP ///
+                  </div>
+                  <div style="font-family:var(--font-mono); font-size:10px; color:var(--muted); display:flex; justify-content:space-between; border-top:1px dashed var(--border); padding-top:8px;">
+                    <span>TIDNB • LOCAL-FIRST RESTRAINT</span>
+                    <span>tidnb.app</span>
+                  </div>
+                </div>
+              </div>
+
+              <div style="display:flex; gap:8px; width:100%; margin-top:8px;">
+                <button class="btn-bold-primary" onclick="alert('Simulated share: Exporting high-res 9:16 PNG to Instagram Stories / X / WhatsApp')">
+                  SHARE STORY ↗
+                </button>
+                <button class="btn-bold-secondary" style="margin-top:0; width:110px;" onclick="alert('Saved brag card to device Photos album.')">
+                  SAVE PNG
+                </button>
+              </div>
+            </div>
+          </section>
+
+
+          <!-- 7. OS WIDGETS SIMULATION -->
+          <section class="screen-view" id="screen-widgets">
+            <div class="app-nav">
+              <div class="app-title">OS HOME WIDGETS</div>
+              <button class="icon-btn" onclick="switchTab('home')">BACK ➔</button>
+            </div>
+
+            <p style="font-family:var(--font-mono); font-size:11px; color:var(--muted); margin-bottom:16px; line-height:1.4;">
+              Simulating iOS WidgetKit and Android Glance home-screen widgets for continuous daily habit retention.
+            </p>
+
+            <div class="widgets-container">
+              <!-- Widget 1: Small (2x2) Hero Freedom Counter -->
+              <div class="widget-preview-box" style="width:180px; height:180px; display:flex; flex-direction:column; justify-content:space-between;">
+                <div class="widget-label-tag">
+                  <span>TIDNB FREEDOM</span>
+                  <span style="color:var(--electric-lime);">● LIVE</span>
+                </div>
+                <div>
+                  <div style="font-size:28px; font-weight:900; color:var(--electric-lime); line-height:1.0;">+7.8D</div>
+                  <div style="font-family:var(--font-mono); font-size:11px; color:var(--off-white); margin-top:4px;">₹42,500 SAVED</div>
+                </div>
+                <div style="font-family:var(--font-mono); font-size:9px; color:var(--muted);">
+                  🔥 14-DAY STREAK
+                </div>
+              </div>
+
+              <!-- Widget 2: Medium (4x2) Active Vault Tracker -->
+              <div class="widget-preview-box">
+                <div class="widget-label-tag">
+                  <span>ACTIVE COOLING VAULT</span>
+                  <span>28D 14H LEFT</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                  <div>
+                    <div style="font-size:16px; font-weight:900;">Sony A7 IV Camera</div>
+                    <div style="font-family:var(--font-mono); font-size:13px; color:var(--off-white); margin-top:2px;">₹2,49,990</div>
+                  </div>
+                  <div class="stamp-badge stamp-emi-trap" style="font-size:9px;">/// EMI TRAP ///</div>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; padding-top:8px; border-top:1px dashed var(--border);">
+                  <span style="font-family:var(--font-mono); font-size:10px; color:var(--amber-warning);">⚡ 4 cravings resisted</span>
+                  <button class="icon-btn" style="padding:2px 8px; font-size:10px;" onclick="alert('Deep link opened: Surfaces directly into + Log an Urge')">+ LOG URGE</button>
+                </div>
+              </div>
+
+              <!-- Widget 3: Lock Screen Circular Complication -->
+              <div class="widget-preview-box" style="padding:12px 16px;">
+                <div class="widget-label-tag"><span>LOCK SCREEN COMPLICATION</span><span>IOS / ANDROID</span></div>
+                <div style="display:flex; align-items:center; gap:12px;">
+                  <div style="width:40px; height:40px; border-radius:50%; border:2px solid var(--electric-lime); display:flex; align-items:center; justify-content:center; font-family:var(--font-mono); font-size:12px; font-weight:900; color:var(--electric-lime);">
+                    +7.8
+                  </div>
+                  <div style="font-family:var(--font-mono); font-size:11px; line-height:1.4;">
+                    <div style="color:var(--off-white); font-weight:700;">7.8 Freedom Days Won</div>
+                    <div style="color:var(--muted);">Next vault unlock: 14D 06H</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+
+          <!-- 8. IN-APP MANIFESTO & RULES FAQ -->
+          <section class="screen-view" id="screen-manifesto">
+            <div class="app-nav">
+              <div class="app-title">MANIFESTO & FAQ</div>
+              <button class="icon-btn" onclick="switchTab('home')">BACK ➔</button>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:14px;">
+              <div class="ghost-box" style="padding:16px;">
+                <span class="input-label" style="color:var(--electric-lime);">1. THE CORE PHILOSOPHY</span>
+                <div style="font-size:16px; font-weight:900; margin:6px 0;">Quiet surface, heavy engine.</div>
+                <p style="font-size:13px; line-height:1.5; color:#D1D1CB;">
+                  TIDNB is NOT an expense tracker. We do not track groceries, coffee, or auto-scrape bank SMS. We stop aspirational ₹1.5L–₹3L purchases bought on EMI that end up gathering dust.
+                </p>
+              </div>
+
+              <div class="ghost-box" style="padding:16px;">
+                <span class="input-label" style="color:var(--electric-lime);">2. WHAT IS A FREEDOM DAY?</span>
+                <p style="font-size:13px; line-height:1.5; color:#D1D1CB; margin-top:6px;">
+                  We calculate your Daily Walk-Away Rate (<code>Income / 22 work days</code>). When you resist a ₹50,000 impulse, you did not just save cash—you purchased exact days of escape from toxic jobs or clients.
+                </p>
+              </div>
+
+              <div class="ghost-box" style="padding:16px;">
+                <span class="input-label" style="color:var(--electric-lime);">3. THE 4 VERDICT STAMPS</span>
+                <div style="font-family:var(--font-mono); font-size:12px; color:#D1D1CB; line-height:1.6; margin-top:8px;">
+                  • <strong style="color:var(--safety-vermilion);">EMI TRAP (45-Day Lock):</strong> Pushes total monthly debt &gt;45% income, or EMI consumes &gt;25% of free cash flow.<br>
+                  • <strong style="color:var(--amber-warning);">DUST COLLECTOR (30-Day Lock):</strong> Hobby asset where cost per realistic outing exceeds 15% of price.<br>
+                  • <strong style="color:var(--safety-vermilion);">FANTASY SELF (21-Day Lock):</strong> Costs &gt;80h life energy for rarely-used impulse identity.<br>
+                  • <strong style="color:var(--electric-lime);">LEGIT NEED (48-Hour Lock):</strong> Daily utility within safe cash limits.
+                </div>
+              </div>
+
+              <div class="ghost-box" style="padding:16px;">
+                <span class="input-label" style="color:var(--electric-lime);">4. ZERO-SERVER PRIVACY GUARANTEE</span>
+                <p style="font-size:13px; line-height:1.5; color:#D1D1CB; margin-top:6px;">
+                  Zero bytes of financial data leave your phone. Storage runs on local SQLite. Operating server cost is $0/month. No tracking IDs, no cookies, no advertising SDKs.
+                </p>
+              </div>
+            </div>
+          </section>
 
           <!-- 5. SETTINGS & MACHINE CONFIG (NO PROFILE NEEDED) -->
           <section class="screen-view" id="screen-settings">
