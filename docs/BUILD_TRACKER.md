@@ -10,8 +10,8 @@
 | **Module 1** | **Urge Craving Resistance Counter** (`cravingsResistedCount`) | Domain, DB, Repo, Controller, UI | ✅ **Completed & Verified** | 28 / 28 Passed (84.15% Cov) |
 | **Module 2** | **Settings & Machine Config Screen** (No Profile) | Presentation, State | ✅ **Completed & Verified** | 33 / 33 Passed (86.98% Cov) |
 | **Module 3** | **In-App Manifesto & Rules FAQ Screen** | Presentation | ✅ **Completed & Verified** | 37 / 37 Passed (88.40% Cov) |
-| **Module 4** | **"Survived the Urge" Social Brag Card Generator** | Presentation, Core Utils | ⏳ **Ready to Build** | — |
-| **Module 5** | **Data Portability (Export JSON Backup & CSV)** | Data, Core Utils, State | 📋 Queued | — |
+| **Module 4** | **"Survived the Urge" Social Brag Card Generator** | Presentation, Core Utils | ✅ **Completed & Verified** | 42 / 42 Passed (91.18% Cov) |
+| **Module 5** | **Data Portability (Export JSON Backup & CSV)** | Data, Core Utils, State | ⏳ **Ready to Build** | — |
 | **Module 6** | **Monthly Ghost Portfolio PDF Slip Export** | Data, Core, Presentation | 📋 Queued | — |
 | **Module 7** | **OS Home & Lock Screen Widgets** (iOS / Android) | Platform Channel, Native | 📋 Queued | — |
 | **Module 8** | **TIDNB Pro Lifetime Unlock (StoreKit / Play)** | Data, State, Presentation | 📋 Queued | — |
@@ -48,3 +48,12 @@
 * **Support & Diagnostics:** Sanitized diagnostics generator and one-tap clipboard copy for crew support (`support@tidnb.app`).
 * **Settings Integration:** Linked from `SettingsScreen` under Section 4 via `[APP MANIFESTO & 21 RULES]`.
 * **Testing:** Added 4 widget tests in `test/presentation/manifesto_screen_test.dart`. Total 37 / 37 tests passed with 88.40% code coverage.
+
+### Module 4: "Survived the Urge" Social Brag Card Generator (Surface 4)
+* **Trophy Generator Screen:** Created `lib/presentation/brag_card/brag_card_screen.dart` with high-contrast torn-receipt aesthetics:
+  * *Focus Mode Toggles:* Freedom Days Earned (`+X.X DAYS`) vs Life Energy Saved (`+X HOURS`).
+  * *Aspect Ratio Toggles:* 9:16 Vertical Story (Instagram / WhatsApp / TikTok) vs 1:1 Square (X / LinkedIn / Feeds).
+  * *Receipt Anatomy:* "THINGS I DID NOT BUY" banner, defeated item headline, central impact badge, craving resistance pulses count, verdict stamp badge (`/// AVOIDED EMI TRAP ///`), and serrated local-first receipt footer.
+  * *Privacy Guard:* Generates clean brag share text without exposing private bank balances, net incomes, or account identities.
+* **Graveyard Integration:** Linked every resisted urge in `VaultTrendsScreen` Graveyard of Bad Decisions directly to its personalized `BragCardScreen`.
+* **Testing:** Added 5 widget tests in `test/presentation/brag_card_screen_test.dart` covering rendering, metric toggling, format switches, clipboard share actions, and Graveyard navigation. Total 42 / 42 tests passed with 91.18% code coverage.

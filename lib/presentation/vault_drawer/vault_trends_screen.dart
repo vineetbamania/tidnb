@@ -5,6 +5,7 @@ import '../../core/utils/currency_formatter.dart';
 import '../../domain/models/urge_item.dart';
 import '../../state/tidnb_controller.dart';
 import '../home/widgets/verdict_stamp_badge.dart';
+import '../brag_card/brag_card_screen.dart';
 
 /// Surface 2: The Dedicated "Vault & Trends" Drawer (§3 Surface 2).
 /// Keeps all historical analytics, Monthly Ghost Portfolio, Private Impulse
@@ -173,50 +174,77 @@ class VaultTrendsScreen extends StatelessWidget {
             ...graveyard.map(
               (item) => Padding(
                 padding: const EdgeInsets.only(bottom: 10),
-                child: Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: TidnbColors.surface,
-                    border: Border.all(color: TidnbColors.border),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              item.title,
-                              style: Theme.of(context).textTheme.titleMedium,
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              item.status == UrgeStatus.survivedWithoutAction
-                                  ? 'SURVIVED WITHOUT ACTION'
-                                  : 'KILLED IN VAULT',
-                              style: TidnbTheme.monoStyle(
-                                fontSize: 10,
-                                color: TidnbColors.electricLime,
-                              ),
-                            ),
-                          ],
+                child: InkWell(
+                  key: Key('graveyard_card_${item.id}'),
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => BragCardScreen(
+                          item: item,
+                          baseline: controller.baseline,
                         ),
                       ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(
-                            CurrencyFormatter.formatExact(item.price),
-                            style: TidnbTheme.monoStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w800,
-                            ),
+                    );
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: TidnbColors.surface,
+                      border: Border.all(color: TidnbColors.border),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                item.title,
+                                style: Theme.of(context).textTheme.titleMedium,
+                              ),
+                              const SizedBox(height: 4),
+                              Row(
+                                children: [
+                                  Text(
+                                    item.status ==
+                                            UrgeStatus.survivedWithoutAction
+                                        ? 'SURVIVED WITHOUT ACTION'
+                                        : 'KILLED IN VAULT',
+                                    style: TidnbTheme.monoStyle(
+                                      fontSize: 10,
+                                      color: TidnbColors.electricLime,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    '• SHARE TROPHY ➔',
+                                    style: TidnbTheme.monoStyle(
+                                      fontSize: 9,
+                                      fontWeight: FontWeight.w800,
+                                      color: TidnbColors.mutedText,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: 6),
-                          VerdictStampBadge(verdict: item.verdict),
-                        ],
-                      ),
-                    ],
+                        ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              CurrencyFormatter.formatExact(item.price),
+                              style: TidnbTheme.monoStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            VerdictStampBadge(verdict: item.verdict),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
