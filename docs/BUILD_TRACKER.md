@@ -11,8 +11,8 @@
 | **Module 2** | **Settings & Machine Config Screen** (No Profile) | Presentation, State | ✅ **Completed & Verified** | 33 / 33 Passed (86.98% Cov) |
 | **Module 3** | **In-App Manifesto & Rules FAQ Screen** | Presentation | ✅ **Completed & Verified** | 37 / 37 Passed (88.40% Cov) |
 | **Module 4** | **"Survived the Urge" Social Brag Card Generator** | Presentation, Core Utils | ✅ **Completed & Verified** | 42 / 42 Passed (91.18% Cov) |
-| **Module 5** | **Data Portability (Export JSON Backup & CSV)** | Data, Core Utils, State | ⏳ **Ready to Build** | — |
-| **Module 6** | **Monthly Ghost Portfolio PDF Slip Export** | Data, Core, Presentation | 📋 Queued | — |
+| **Module 5** | **Data Portability (Export JSON Backup & CSV Ledger, Import Restore)** | Data, Repo, State, UI | ✅ **Completed & Verified** | 48 / 48 Passed (92.11% Cov) |
+| **Module 6** | **Monthly Ghost Portfolio PDF Slip Export** | Data, Core, Presentation | ⏳ **Ready to Build** | — |
 | **Module 7** | **OS Home & Lock Screen Widgets** (iOS / Android) | Platform Channel, Native | 📋 Queued | — |
 | **Module 8** | **TIDNB Pro Lifetime Unlock (StoreKit / Play)** | Data, State, Presentation | 📋 Queued | — |
 
@@ -57,3 +57,10 @@
   * *Privacy Guard:* Generates clean brag share text without exposing private bank balances, net incomes, or account identities.
 * **Graveyard Integration:** Linked every resisted urge in `VaultTrendsScreen` Graveyard of Bad Decisions directly to its personalized `BragCardScreen`.
 * **Testing:** Added 5 widget tests in `test/presentation/brag_card_screen_test.dart` covering rendering, metric toggling, format switches, clipboard share actions, and Graveyard navigation. Total 42 / 42 tests passed with 91.18% code coverage.
+
+### Module 5: Data Portability (Export JSON Backup & CSV Ledger, Import Restore)
+* **Vault Backup Export:** Added `exportJsonBackup()` across `TidnbRepository`, `MockTidnbRepository`, and `TidnbController` exporting complete JSON with versioning, 3-number baseline, all urges, and clean day records.
+* **Spreadsheet CSV Export:** Added `exportCsvLedger()` formatting all decisions into standard RFC 4180 CSV with escaped quotes.
+* **Offline Vault Restore:** Added `importJsonBackup(jsonStr)` supporting atomic restore of baseline, urge items, and check-in dates with reactive controller refresh.
+* **Settings UI Integration:** Connected `SettingsScreen` buttons with clipboard feedback and created `_ImportBackupSheet` (`[IMPORT VAULT BACKUP]`) for pasting and restoring backups.
+* **Testing:** Added unit tests in `test/data/tidnb_repository_test.dart` and widget tests in `test/presentation/settings_screen_test.dart`. Total 48 / 48 tests passed with 92.11% code coverage.

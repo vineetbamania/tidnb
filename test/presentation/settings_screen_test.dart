@@ -191,5 +191,94 @@ void main() {
         expect(find.text('01 // FINANCIAL ENGINE BASELINE'), findsOneWidget);
       },
     );
+
+    testWidgets('exports JSON backup to clipboard with user feedback', (
+      WidgetTester tester,
+    ) async {
+      tester.view.physicalSize = const Size(800, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(home: SettingsScreen(controller: controller)),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('export_json_button')));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Vault backup JSON copied to clipboard.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('exports CSV decision ledger to clipboard with user feedback', (
+      WidgetTester tester,
+    ) async {
+      tester.view.physicalSize = const Size(800, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(home: SettingsScreen(controller: controller)),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('export_csv_button')));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('CSV decision ledger copied to clipboard.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('imports JSON vault backup and updates state', (
+      WidgetTester tester,
+    ) async {
+      tester.view.physicalSize = const Size(800, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(home: SettingsScreen(controller: controller)),
+      );
+      await tester.pumpAndSettle();
+
+      // Open import sheet
+      await tester.tap(find.byKey(const Key('import_json_button')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('submit_import_button')), findsOneWidget);
+
+      const sampleBackup = """{
+  "version": "1.0.0",
+  "baseline": {
+    "monthly_take_home": 175000,
+    "fixed_commitments": 70000,
+    "free_hours_per_week": 9,
+    "updated_at": "2026-11-30T12:00:00.000"
+  },
+  "urges": [],
+  "clean_days": []
+}""";
+      await tester.enterText(
+        find.byKey(const Key('import_json_field')),
+        sampleBackup,
+      );
+      await tester.tap(find.byKey(const Key('submit_import_button')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Vault backup restored successfully.'), findsOneWidget);
+      expect(controller.baseline?.monthlyTakeHome, 175000.0);
+    });
   });
 }

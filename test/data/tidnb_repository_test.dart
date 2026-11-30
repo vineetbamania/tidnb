@@ -77,4 +77,93 @@ void main() {
       expect(streak, 2);
     },
   );
+
+  test('exports and restores full vault JSON backup', () async {
+    final now = DateTime(2026, 11, 30, 12, 0);
+    final baseline = UserBaseline(
+      monthlyTakeHome: 150000,
+      fixedCommitments: 60000,
+      freeHoursPerWeek: 10,
+      updatedAt: now,
+    );
+    await repo.saveBaseline(baseline);
+    await repo.insertUrge(
+      UrgeItem(
+        id: 'u-json-1',
+        title: 'Sony A7 IV',
+        price: 240000,
+        usageFrequency: UsageFrequency.weekends,
+        paymentMode: PaymentMode.emi,
+        category: UrgeCategory.gadgetsElectronics,
+        verdict: VerdictStamp.emiTrap,
+        status: UrgeStatus.killed,
+        cravingsResistedCount: 2,
+        createdAt: now,
+        unlockAt: now.add(const Duration(days: 30)),
+      ),
+    );
+    await repo.recordCleanDay(date: now);
+
+    // 1. Export JSON
+    final jsonStr = await repo.exportJsonBackup();
+    expect(jsonStr, contains('"version": "1.0.0"'));
+    expect(jsonStr, contains('Sony A7 IV'));
+    expect(jsonStr, contains('150000'));
+
+    // 2. Clear database by creating new instance and test restore
+    final db2 = TidnbDatabase(
+      factory: databaseFactoryFfi,
+      dbPath: inMemoryDatabasePath,
+    );
+    final repo2 = TidnbRepository(database: db2);
+
+    final ok = await repo2.importJsonBackup(jsonStr);
+    expect(ok, isTrue);
+
+    final restoredBaseline = await repo2.getBaseline();
+    expect(restoredBaseline?.monthlyTakeHome, 150000);
+
+    final restoredUrges = await repo2.getAllUrges();
+    expect(restoredUrges.length, 1);
+    expect(restoredUrges.first.title, 'Sony A7 IV');
+    expect(restoredUrges.first.cravingsResistedCount, 2);
+
+    final restoredCleanDays = await repo2.getCleanDayKeys();
+    expect(restoredCleanDays.length, 1);
+
+    await db2.close();
+  });
+
+  test('exports RFC 4180 CSV ledger with escaped titles', () async {
+    final now = DateTime(2026, 11, 30, 12, 0);
+    await repo.insertUrge(
+      UrgeItem(
+        id: 'u-csv-1',
+        title: 'Leica Q3 "Special Edition"',
+        price: 450000,
+        usageFrequency: UsageFrequency.rarely,
+        paymentMode: PaymentMode.cashUpi,
+        category: UrgeCategory.hobbyRecreational,
+        verdict: VerdictStamp.dustCollector,
+        status: UrgeStatus.killed,
+        cravingsResistedCount: 5,
+        createdAt: now,
+        unlockAt: now.add(const Duration(days: 30)),
+      ),
+    );
+
+    final csv = await repo.exportCsvLedger();
+    expect(
+      csv,
+      contains('ID,Title,Price,Category,Payment Mode,Frequency,Verdict,Status'),
+    );
+    expect(csv, contains('"Leica Q3 ""Special Edition"""'));
+    expect(csv, contains('450000'));
+    expect(csv, contains('DUST COLLECTOR'));
+  });
+
+  test('importJsonBackup returns false on invalid JSON string', () async {
+    final ok = await repo.importJsonBackup('not valid json {]');
+    expect(ok, isFalse);
+  });
 }

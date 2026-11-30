@@ -19,6 +19,64 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
+  Future<void> _handleExportJson() async {
+    HapticFeedback.lightImpact();
+    final jsonStr = await widget.controller.exportJsonBackup();
+    Clipboard.setData(ClipboardData(text: jsonStr));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).clearSnackBars();
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Vault backup JSON copied to clipboard.'),
+        backgroundColor: TidnbColors.surfaceElevated,
+      ),
+    );
+  }
+
+  Future<void> _handleExportCsv() async {
+    HapticFeedback.lightImpact();
+    final csvStr = await widget.controller.exportCsvLedger();
+    Clipboard.setData(ClipboardData(text: csvStr));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).clearSnackBars();
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('CSV decision ledger copied to clipboard.'),
+        backgroundColor: TidnbColors.surfaceElevated,
+      ),
+    );
+  }
+
+  void _openImportSheet(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: TidnbColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(4)),
+      ),
+      builder: (ctx) => _ImportBackupSheet(
+        onImport: (jsonStr) async {
+          final success = await widget.controller.importJsonBackup(jsonStr);
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).clearSnackBars();
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  success
+                      ? 'Vault backup restored successfully.'
+                      : 'Failed to restore: Invalid backup JSON format.',
+                ),
+                backgroundColor: TidnbColors.surfaceElevated,
+              ),
+            );
+          }
+          return success;
+        },
+      ),
+    );
+  }
+
   void _openRecalibrateSheet(BuildContext context, UserBaseline baseline) {
     showModalBottomSheet<void>(
       context: context,
@@ -202,24 +260,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const _SectionTitle(title: '03 // DATA SOVEREIGNTY'),
               const SizedBox(height: 8),
               _DataPortabilityCard(
-                onExportJson: () {
-                  HapticFeedback.lightImpact();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('JSON export queued for download.'),
-                      backgroundColor: TidnbColors.surfaceElevated,
-                    ),
-                  );
-                },
-                onExportCsv: () {
-                  HapticFeedback.lightImpact();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('CSV ledger generated.'),
-                      backgroundColor: TidnbColors.surfaceElevated,
-                    ),
-                  );
-                },
+                onExportJson: _handleExportJson,
+                onExportCsv: _handleExportCsv,
+                onImportJson: () => _openImportSheet(context),
               ),
               const SizedBox(height: 24),
 
@@ -609,10 +652,12 @@ class _DataPortabilityCard extends StatelessWidget {
   const _DataPortabilityCard({
     required this.onExportJson,
     required this.onExportCsv,
+    required this.onImportJson,
   });
 
   final VoidCallback onExportJson;
   final VoidCallback onExportCsv;
+  final VoidCallback onImportJson;
 
   @override
   Widget build(BuildContext context) {
@@ -626,7 +671,7 @@ class _DataPortabilityCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'OFFLINE VAULT BACKUP & EXPORTS',
+            'OFFLINE VAULT BACKUP & PORTABILITY',
             style: TidnbTheme.monoStyle(
               fontSize: 11,
               fontWeight: FontWeight.w800,
@@ -635,7 +680,7 @@ class _DataPortabilityCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Export your complete decision ledger anytime.',
+            'Export your decision ledger or restore from an offline backup.',
             style: TidnbTheme.monoStyle(
               fontSize: 10,
               color: TidnbColors.mutedText,
@@ -689,7 +734,139 @@ class _DataPortabilityCard extends StatelessWidget {
               ),
             ],
           ),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton(
+              key: const Key('import_json_button'),
+              style: OutlinedButton.styleFrom(
+                side: const BorderSide(color: TidnbColors.electricLime),
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              onPressed: onImportJson,
+              child: Text(
+                'IMPORT VAULT BACKUP',
+                style: TidnbTheme.monoStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                  color: TidnbColors.electricLime,
+                  letterSpacing: 0.6,
+                ),
+              ),
+            ),
+          ),
         ],
+      ),
+    );
+  }
+}
+
+class _ImportBackupSheet extends StatefulWidget {
+  const _ImportBackupSheet({required this.onImport});
+  final Future<bool> Function(String jsonStr) onImport;
+
+  @override
+  State<_ImportBackupSheet> createState() => _ImportBackupSheetState();
+}
+
+class _ImportBackupSheetState extends State<_ImportBackupSheet> {
+  final _controller = TextEditingController();
+  bool _importing = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final text = _controller.text.trim();
+    if (text.isEmpty || _importing) return;
+    setState(() => _importing = true);
+    final ok = await widget.onImport(text);
+    if (mounted) {
+      if (ok) {
+        HapticFeedback.mediumImpact();
+        Navigator.of(context).pop();
+      } else {
+        setState(() => _importing = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+        left: 20,
+        right: 20,
+        top: 20,
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'IMPORT VAULT BACKUP',
+              style: TidnbTheme.monoStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w900,
+                color: TidnbColors.electricLime,
+                letterSpacing: 1.5,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Paste your exported TIDNB JSON backup below to restore your baseline, urges, and clean days.',
+              style: TidnbTheme.monoStyle(
+                fontSize: 11,
+                color: TidnbColors.mutedText,
+              ),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              key: const Key('import_json_field'),
+              controller: _controller,
+              maxLines: 6,
+              style: TidnbTheme.monoStyle(fontSize: 12),
+              decoration: const InputDecoration(
+                hintText: '{\n  "version": "1.0.0",\n  "baseline": { ... },\n  "urges": [ ... ]\n}',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                key: const Key('submit_import_button'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: TidnbColors.electricLime,
+                  foregroundColor: TidnbColors.obsidian,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                onPressed: _importing ? null : _submit,
+                child: Text(
+                  _importing ? 'RESTORING...' : 'RESTORE VAULT',
+                  style: TidnbTheme.monoStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w900,
+                    color: TidnbColors.obsidian,
+                    letterSpacing: 1.0,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 24),
+          ],
+        ),
       ),
     );
   }

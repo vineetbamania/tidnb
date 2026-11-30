@@ -189,4 +189,21 @@ class TidnbController extends ChangeNotifier {
     final suffix = math.Random().nextInt(999999).toString().padLeft(6, '0');
     return 'urge_${timestamp.microsecondsSinceEpoch}_$suffix';
   }
+
+  /// Exports full unencrypted JSON backup of offline vault.
+  Future<String> exportJsonBackup() => _repository.exportJsonBackup();
+
+  /// Exports spreadsheet-ready RFC 4180 CSV ledger of all urges.
+  Future<String> exportCsvLedger() => _repository.exportCsvLedger();
+
+  /// Restores vault state from an offline JSON backup dump.
+  Future<bool> importJsonBackup(String jsonStr, {DateTime? now}) async {
+    final success = await _repository.importJsonBackup(jsonStr);
+    if (success) {
+      _baseline = await _repository.getBaseline();
+      await _refreshData(now: now);
+      notifyListeners();
+    }
+    return success;
+  }
 }

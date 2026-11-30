@@ -199,4 +199,8 @@ class MockTidnbRepository extends TidnbRepository {
       totalSurvivedCount: resisted.length,
     );
   }
+
+  @override
+  Future<List<String>> getCleanDayKeys() async =>
+      mockCleanDays.toList()..sort();
 }

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:intl/intl.dart';
@@ -241,4 +242,93 @@ class TidnbRepository {
   }
 
   String _dateKey(DateTime dt) => DateFormat('yyyy-MM-dd').format(dt);
+
+  Future<List<String>> getCleanDayKeys() async {
+    final db = await _database.database;
+    final rows = await db.query('daily_checkins', orderBy: 'date_key ASC');
+    return rows.map((r) => r['date_key'] as String).toList();
+  }
+
+  /// Exports complete unencrypted JSON dump of the user's offline vault.
+  Future<String> exportJsonBackup() async {
+    final baseline = await getBaseline();
+    final urges = await getAllUrges();
+    final cleanDays = await getCleanDayKeys();
+
+    final data = <String, Object?>{
+      'version': '1.0.0',
+      'schema_version': 2,
+      'exported_at': DateTime.now().toIso8601String(),
+      'app': 'TIDNB',
+      'baseline': baseline?.toMap(),
+      'urges': urges.map((u) => u.toMap()).toList(),
+      'clean_days': cleanDays,
+    };
+
+    return const JsonEncoder.withIndent('  ').convert(data);
+  }
+
+  /// Exports all decision records as a spreadsheet-ready RFC 4180 CSV ledger.
+  Future<String> exportCsvLedger() async {
+    final urges = await getAllUrges();
+    final buffer = StringBuffer();
+    buffer.writeln(
+      'ID,Title,Price,Category,Payment Mode,Frequency,Verdict,Status,Cravings Resisted,Created At,Unlock At,Resolved At',
+    );
+
+    for (final u in urges) {
+      final safeTitle = '"${u.title.replaceAll('"', '""')}"';
+      final safeCreated = u.createdAt.toIso8601String();
+      final safeUnlock = u.unlockAt.toIso8601String();
+      final safeResolved = u.resolvedAt?.toIso8601String() ?? '';
+      buffer.writeln(
+        '${u.id},$safeTitle,${u.price},${u.category.label},${u.paymentMode.label},${u.usageFrequency.label},${u.verdict.stampLabel},${u.status.dbValue},${u.cravingsResistedCount},$safeCreated,$safeUnlock,$safeResolved',
+      );
+    }
+
+    return buffer.toString();
+  }
+
+  /// Restores vault state from an offline JSON backup dump.
+  Future<bool> importJsonBackup(String jsonStr) async {
+    try {
+      final dynamic decoded = jsonDecode(jsonStr);
+      if (decoded is! Map<String, dynamic>) return false;
+
+      // 1. Restore Baseline if present
+      final baselineData = decoded['baseline'];
+      if (baselineData is Map<String, dynamic>) {
+        final b = UserBaseline.fromMap(baselineData);
+        await saveBaseline(b);
+      }
+
+      // 2. Restore Urges
+      final urgesData = decoded['urges'];
+      if (urgesData is List) {
+        for (final item in urgesData) {
+          if (item is Map<String, dynamic>) {
+            final urge = UrgeItem.fromMap(item);
+            await insertUrge(urge);
+          }
+        }
+      }
+
+      // 3. Restore Clean Days
+      final cleanDays = decoded['clean_days'];
+      if (cleanDays is List) {
+        for (final day in cleanDays) {
+          if (day is String) {
+            final dt = DateTime.tryParse(day);
+            if (dt != null) {
+              await recordCleanDay(date: dt);
+            }
+          }
+        }
+      }
+
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
 }
