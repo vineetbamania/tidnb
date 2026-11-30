@@ -1,0 +1,1606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TIDNB — Dark Neo-Brutalist + Memphis Interactive Wireframes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800;900&family=Space+Grotesk:wght@600;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --obsidian: #0D0D0D;
+      --surface: #161616;
+      --surface-elevated: #1F1F1F;
+      --border: #2B2B2B;
+      --border-accent: #3E3E3E;
+      --border-hard: #000000;
+      --off-white: #F5F5F0;
+      --muted: #9A9A92;
+      --electric-lime: #CCFF00;
+      --safety-vermilion: #FF4500;
+      --amber-warning: #FFB000;
+      --steel-blue: #4A90E2;
+      --memphis-lilac: #D4BFFF;
+      --shadow-hard-card: 4px 4px 0px #000000;
+      --shadow-hard-btn: 4px 4px 0px #000000;
+      --shadow-hard-lime: 4px 4px 0px var(--electric-lime);
+      --font-grotesk: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', 'SF Mono', 'Courier New', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--obsidian);
+      background-image: radial-gradient(circle, #222222 1.2px, transparent 1.2px);
+      background-size: 20px 20px;
+      color: var(--off-white);
+      font-family: var(--font-grotesk);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top Navigation Toolbar */
+    .toolbar {
+      background-color: #121212;
+      border-bottom: 2px solid var(--border-hard);
+      box-shadow: 0 4px 0px #000000;
+      padding: 12px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .brand-section {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: 3px;
+      color: var(--obsidian);
+      background: var(--electric-lime);
+      border: 2px solid var(--border-hard);
+      box-shadow: 2px 2px 0px #000;
+      padding: 4px 10px;
+      border-radius: 2px;
+    }
+
+    .brand-tagline {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .nav-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .nav-tab {
+      background: var(--surface);
+      border: 2px solid var(--border-hard);
+      box-shadow: 2px 2px 0px #000;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: 2px;
+      cursor: pointer;
+      transition: all 0.08s ease;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .nav-tab:hover {
+      border-color: var(--off-white);
+      color: var(--off-white);
+      transform: translate(-1px, -1px);
+      box-shadow: 3px 3px 0px #000;
+    }
+
+    .nav-tab.active {
+      background: var(--electric-lime);
+      color: var(--obsidian);
+      border-color: var(--border-hard);
+      box-shadow: 2px 2px 0px #000;
+      font-weight: 900;
+      transform: translate(1px, 1px);
+    }
+
+    .toolbar-tools {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .tool-btn {
+      background: var(--surface);
+      border: 2px solid var(--border-hard);
+      box-shadow: 2px 2px 0px #000;
+      color: var(--off-white);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 2px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.08s;
+    }
+
+    .tool-btn:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: 3px 3px 0px #000;
+      color: var(--electric-lime);
+    }
+
+    .tool-btn.active {
+      background: var(--electric-lime);
+      color: var(--obsidian);
+      box-shadow: 1px 1px 0px #000;
+      transform: translate(1px, 1px);
+    }
+
+    /* Main Workspace Layout */
+    .workspace {
+      display: flex;
+      flex: 1;
+      padding: 32px 24px;
+      gap: 32px;
+      justify-content: center;
+      align-items: flex-start;
+      max-width: 1400px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    /* Device Mockup Shell */
+    .device-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .device-frame {
+      width: 400px;
+      height: 820px;
+      background: var(--obsidian);
+      background-image: radial-gradient(circle, #1E1E1E 1px, transparent 1px);
+      background-size: 16px 16px;
+      border: 3px solid var(--border-hard);
+      border-radius: 4px;
+      box-shadow: 8px 8px 0px #000000, 0 20px 40px rgba(0,0,0,0.7);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .device-header-bar {
+      padding: 14px 20px 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid var(--border-hard);
+      background: #111111;
+      z-index: 10;
+    }
+
+    .device-time {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--off-white);
+      letter-spacing: 0.5px;
+    }
+
+    .device-status-icons {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 1.5px;
+    }
+
+    .screen-container {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+
+    .screen-container::-webkit-scrollbar {
+      width: 4px;
+    }
+    .screen-container::-webkit-scrollbar-thumb {
+      background: var(--border);
+    }
+
+    /* Screen Views */
+    .screen-view {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+      padding: 20px;
+      animation: fadeIn 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .screen-view.active {
+      display: flex;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* BOLD App Header */
+    .app-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .app-title {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 3px;
+      color: var(--off-white);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .app-title::before {
+      content: "■";
+      color: var(--electric-lime);
+      font-size: 10px;
+    }
+
+    .icon-btn {
+      background: var(--surface);
+      border: 2px solid var(--border-hard);
+      box-shadow: 2px 2px 0px #000;
+      color: var(--off-white);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 6px 12px;
+      border-radius: 2px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.08s;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--electric-lime);
+      color: var(--electric-lime);
+      transform: translate(-1px, -1px);
+      box-shadow: 3px 3px 0px #000;
+    }
+
+    .icon-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 0px 0px 0px #000;
+    }
+
+    /* Hero Metric Box (Neo-Brutalist Hard Shadow) */
+    .hero-metric-box {
+      background: var(--surface);
+      border: 2px solid var(--border-hard);
+      box-shadow: 5px 5px 0px #000000;
+      border-radius: 2px;
+      padding: 20px;
+      cursor: pointer;
+      transition: all 0.1s ease;
+      position: relative;
+    }
+
+    .hero-metric-box:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: 6px 6px 0px #000000;
+      border-color: var(--border-accent);
+    }
+
+    .hero-metric-box:active {
+      transform: translate(3px, 3px);
+      box-shadow: 2px 2px 0px #000000;
+    }
+
+    .hero-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .hero-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--muted);
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+
+    .hero-flip-hint {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--electric-lime);
+      background: rgba(204, 255, 0, 0.12);
+      border: 1px solid var(--electric-lime);
+      padding: 2px 6px;
+      border-radius: 2px;
+      letter-spacing: 0.8px;
+    }
+
+    .hero-amount {
+      font-size: 42px;
+      font-weight: 900;
+      color: var(--electric-lime);
+      line-height: 1.0;
+      letter-spacing: -1.5px;
+      font-feature-settings: "tnum";
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hero-subvalue {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--off-white);
+      margin-top: 10px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+
+    /* Section Subheads */
+    .section-head {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--muted);
+      letter-spacing: 1.4px;
+      margin: 24px 0 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Vault Cards (Neo-Brutalist Hard Shadow & Borders) */
+    .vault-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      flex: 1;
+    }
+
+    .vault-card {
+      background: var(--surface);
+      border: 2px solid var(--border-hard);
+      box-shadow: 4px 4px 0px #000000;
+      border-radius: 2px;
+      padding: 16px;
+      cursor: pointer;
+      transition: all 0.1s ease;
+      position: relative;
+    }
+
+    .vault-card:hover {
+      border-color: var(--border-accent);
+      background: var(--surface-elevated);
+      transform: translate(-1px, -1px);
+      box-shadow: 5px 5px 0px #000000;
+    }
+
+    .vault-card:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px #000000;
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 12px;
+      gap: 10px;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 900;
+      color: var(--off-white);
+      letter-spacing: -0.2px;
+    }
+
+    .card-price {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--off-white);
+      margin-top: 3px;
+    }
+
+    /* BOLD Memphis + Neo-Brutalist Stamps */
+    .stamp-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 1.4px;
+      padding: 4px 8px;
+      border-radius: 2px;
+      text-transform: uppercase;
+      white-space: nowrap;
+      box-shadow: 2px 2px 0px #000;
+    }
+
+    /* Memphis Hazard Stripes Stamp */
+    .stamp-emi-trap {
+      color: #FFFFFF;
+      background: var(--safety-vermilion);
+      border: 2px solid var(--border-hard);
+      transform: rotate(-3deg);
+      position: relative;
+      background-image: repeating-linear-gradient(
+        45deg,
+        rgba(0, 0, 0, 0.25),
+        rgba(0, 0, 0, 0.25) 5px,
+        transparent 5px,
+        transparent 10px
+      );
+      text-shadow: 1px 1px 0px #000;
+    }
+
+    /* Memphis Diamond Outline Stamp */
+    .stamp-dust-collector {
+      color: var(--obsidian);
+      background: var(--amber-warning);
+      border: 2px solid var(--border-hard);
+      transform: rotate(-2deg);
+      font-weight: 900;
+    }
+
+    .stamp-fantasy-self {
+      color: var(--safety-vermilion);
+      border: 2px solid var(--safety-vermilion);
+      background: rgba(255, 69, 0, 0.18);
+      transform: rotate(-3.5deg);
+    }
+
+    .stamp-legit-need {
+      color: var(--obsidian);
+      background: var(--electric-lime);
+      border: 2px solid var(--border-hard);
+    }
+
+    .card-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .countdown-ticker {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--electric-lime);
+      letter-spacing: 0.8px;
+    }
+
+    .card-action-hint {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 0.5px;
+    }
+
+    /* Neo-Brutalist Tactile Buttons with Physical Press */
+    .bottom-cta-container {
+      margin-top: auto;
+      padding-top: 16px;
+    }
+
+    .btn-bold-primary {
+      width: 100%;
+      height: 56px;
+      background: var(--electric-lime);
+      color: var(--obsidian);
+      border: 2px solid var(--border-hard);
+      box-shadow: 4px 4px 0px #000000;
+      border-radius: 2px;
+      font-family: var(--font-grotesk);
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.08s ease;
+    }
+
+    .btn-bold-primary:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: 5px 5px 0px #000000;
+      filter: brightness(1.05);
+    }
+
+    .btn-bold-primary:active {
+      transform: translate(3px, 3px);
+      box-shadow: 1px 1px 0px #000000;
+    }
+
+    .btn-bold-secondary {
+      width: 100%;
+      height: 48px;
+      background: var(--surface);
+      color: var(--off-white);
+      border: 2px solid var(--border-hard);
+      box-shadow: 3px 3px 0px #000000;
+      border-radius: 2px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      cursor: pointer;
+      margin-top: 10px;
+      transition: all 0.08s ease;
+    }
+
+    .btn-bold-secondary:hover {
+      border-color: var(--off-white);
+      transform: translate(-1px, -1px);
+      box-shadow: 4px 4px 0px #000000;
+    }
+
+    .btn-bold-secondary:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px #000000;
+    }
+
+    /* Modal Form (Surface 3) */
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .input-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--muted);
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+    }
+
+    .input-field {
+      background: var(--obsidian);
+      border: 2px solid var(--border-hard);
+      box-shadow: 3px 3px 0px #000;
+      border-radius: 2px;
+      color: var(--off-white);
+      padding: 12px 14px;
+      font-family: var(--font-grotesk);
+      font-size: 15px;
+      outline: none;
+      transition: all 0.1s;
+    }
+
+    .input-field:focus {
+      border-color: var(--electric-lime);
+      box-shadow: 4px 4px 0px var(--electric-lime);
+    }
+
+    .input-mono {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+    }
+
+    /* Segmented Options with Hard Shadows */
+    .segment-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .segment-chip {
+      flex: 1;
+      padding: 12px 8px;
+      background: var(--obsidian);
+      border: 2px solid var(--border-hard);
+      box-shadow: 3px 3px 0px #000;
+      border-radius: 2px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      text-align: center;
+      cursor: pointer;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      transition: all 0.08s;
+    }
+
+    .segment-chip:hover {
+      border-color: var(--border-accent);
+      color: var(--off-white);
+      transform: translate(-1px, -1px);
+    }
+
+    .segment-chip:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px #000;
+    }
+
+    .segment-chip.active {
+      background: rgba(204, 255, 0, 0.18);
+      border-color: var(--electric-lime);
+      color: var(--electric-lime);
+      box-shadow: 2px 2px 0px var(--electric-lime);
+    }
+
+    .segment-chip.active-danger {
+      background: rgba(255, 69, 0, 0.18);
+      border-color: var(--safety-vermilion);
+      color: var(--safety-vermilion);
+      box-shadow: 2px 2px 0px var(--safety-vermilion);
+    }
+
+    /* Instant Verdict Hero Card */
+    .verdict-hero-card {
+      background: var(--obsidian);
+      border: 2px solid var(--border-hard);
+      box-shadow: 4px 4px 0px #000000;
+      padding: 16px;
+      border-radius: 2px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .verdict-stamp-large {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 2.2px;
+      padding: 8px 16px;
+      border-radius: 2px;
+      text-transform: uppercase;
+      transform: rotate(-3deg);
+      align-self: flex-start;
+      margin: 8px 0;
+      box-shadow: 3px 3px 0px #000;
+    }
+
+    /* Ghost Portfolio (Surface 2) */
+    .ghost-box {
+      background: var(--surface);
+      border: 2px solid var(--border-hard);
+      box-shadow: 5px 5px 0px #000000;
+      border-radius: 2px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+
+    .ghost-stat-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin-top: 14px;
+      border-top: 1px dashed var(--border);
+      padding-top: 14px;
+    }
+
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .stat-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.8px;
+    }
+
+    .stat-val {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--off-white);
+    }
+
+    .stat-val-highlight {
+      color: var(--electric-lime);
+      font-weight: 800;
+    }
+
+    /* Memphis Torn-Receipt Graveyard Card */
+    .receipt-card {
+      background: var(--surface);
+      border: 2px solid var(--border-hard);
+      box-shadow: 4px 4px 0px #000000;
+      padding: 16px 16px 22px;
+      position: relative;
+      margin-top: 8px;
+      /* Memphis serrated / perforated tear edge */
+      clip-path: polygon(
+        0% 0%, 100% 0%, 100% calc(100% - 10px),
+        95% 100%, 90% calc(100% - 10px), 85% 100%, 80% calc(100% - 10px),
+        75% 100%, 70% calc(100% - 10px), 65% 100%, 60% calc(100% - 10px),
+        55% 100%, 50% calc(100% - 10px), 45% 100%, 40% calc(100% - 10px),
+        35% 100%, 30% calc(100% - 10px), 25% 100%, 20% calc(100% - 10px),
+        15% 100%, 10% calc(100% - 10px), 5% 100%, 0% calc(100% - 10px)
+      );
+    }
+
+    /* Documentation / Annotation Sidebar */
+    .doc-sidebar {
+      flex: 1;
+      max-width: 580px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .doc-card {
+      background: var(--surface);
+      border: 2px solid var(--border-hard);
+      box-shadow: 6px 6px 0px #000000;
+      border-radius: 2px;
+      padding: 24px;
+    }
+
+    .doc-card h2 {
+      font-size: 18px;
+      font-weight: 900;
+      color: var(--electric-lime);
+      letter-spacing: 0.5px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .doc-card h3 {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--off-white);
+      margin: 16px 0 8px;
+      font-family: var(--font-mono);
+      letter-spacing: 0.5px;
+    }
+
+    .doc-card p {
+      font-size: 14px;
+      line-height: 1.6;
+      color: #D1D1CB;
+      margin-bottom: 12px;
+    }
+
+    .doc-card code {
+      font-family: var(--font-mono);
+      background: var(--obsidian);
+      padding: 2px 6px;
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      font-size: 12px;
+      color: var(--electric-lime);
+    }
+
+    .spec-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 12px;
+    }
+
+    .spec-table th, .spec-table td {
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+    }
+
+    .spec-table th {
+      background: var(--obsidian);
+      font-family: var(--font-mono);
+      color: var(--muted);
+      font-weight: 800;
+      letter-spacing: 0.5px;
+    }
+
+    .spec-table td {
+      font-family: var(--font-mono);
+      color: var(--off-white);
+    }
+
+    /* Modal Action Popover for Item */
+    .action-popover {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--surface-elevated);
+      border-top: 3px solid var(--border-hard);
+      box-shadow: 0 -8px 0px rgba(0,0,0,0.8);
+      padding: 24px;
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      z-index: 50;
+      animation: slideUp 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .action-popover.open {
+      display: flex;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+
+    /* All Screens Artboard Mode */
+    .all-screens-grid {
+      display: none;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 24px;
+      width: 100%;
+    }
+
+    .all-screens-grid.active {
+      display: grid;
+    }
+
+    .artboard-card {
+      background: var(--obsidian);
+      background-image: radial-gradient(circle, #1E1E1E 1px, transparent 1px);
+      background-size: 16px 16px;
+      border: 3px solid var(--border-hard);
+      box-shadow: 6px 6px 0px #000;
+      border-radius: 4px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      height: 740px;
+      overflow-y: auto;
+    }
+
+    .artboard-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 900;
+      color: var(--electric-lime);
+      letter-spacing: 1.5px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 2px solid var(--border-hard);
+      padding-bottom: 8px;
+    }
+
+    @media (max-width: 950px) {
+      .workspace {
+        flex-direction: column;
+        align-items: center;
+      }
+      .doc-sidebar {
+        max-width: 100%;
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation & Controls Toolbar -->
+  <header class="toolbar">
+    <div class="brand-section">
+      <div class="brand-logo">TIDNB</div>
+      <div class="brand-tagline">Quiet Surface, Heavy Engine • Neo-Brutalist + Memphis</div>
+    </div>
+
+    <div class="nav-tabs">
+      <button class="nav-tab active" onclick="switchTab('home')">Surface 1: Home</button>
+      <button class="nav-tab" onclick="switchTab('logging')">Surface 3: 15s Log Modal</button>
+      <button class="nav-tab" onclick="switchTab('vault')">Surface 2: Vault & Trends</button>
+      <button class="nav-tab" onclick="switchTab('onboarding')">0: Baseline Setup</button>
+      <button class="nav-tab" onclick="switchTab('all-flow')">⚡ All 4 Surfaces Flow</button>
+    </div>
+
+    <div class="toolbar-tools">
+      <button class="tool-btn" id="toggle-annotations-btn" onclick="toggleAnnotations()">
+        <span>📐 Design Specs</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Interactive Workspace -->
+  <main class="workspace">
+
+    <!-- Device Stage (Single Screen Interactive View) -->
+    <div class="device-stage" id="single-device-wrapper">
+      <div class="device-frame">
+        <!-- Status Bar -->
+        <div class="device-header-bar">
+          <span class="device-time" id="device-clock">09:41</span>
+          <span class="device-status-icons">5G • 100%</span>
+        </div>
+
+        <div class="screen-container">
+
+          <!-- 1. SURFACE 1: HOME SCREEN -->
+          <section class="screen-view active" id="screen-home">
+            <div class="app-nav">
+              <div class="app-title">TIDNB</div>
+              <button class="icon-btn" onclick="switchTab('vault')" title="Open Vault & Trends">
+                <span>VAULT ➔</span>
+              </button>
+            </div>
+
+            <!-- Top Hero Metric (Single-tap Toggle with Neo-Brutalist Hard Shadow) -->
+            <div class="hero-metric-box" onclick="toggleHeroMetric()" title="Click to toggle metric">
+              <div class="hero-meta">
+                <span class="hero-label" id="hero-label-text">TOTAL SAVED THIS MONTH</span>
+                <span class="hero-flip-hint">TAP ⇄ FLIP</span>
+              </div>
+              <div class="hero-amount" id="hero-amount-text">₹42,500</div>
+              <div class="hero-subvalue" id="hero-sub-text">= +7.8 Freedom Days Earned</div>
+            </div>
+
+            <!-- Active Vaults Section -->
+            <div class="section-head">
+              <span id="vault-count-label">ACTIVE COOLING-OFF VAULTS (2)</span>
+              <span style="font-size: 9px; color: var(--electric-lime); font-weight:800;">● LIVE VAULT</span>
+            </div>
+
+            <div class="vault-list" id="home-vault-list">
+              <!-- Card 1: EMI TRAP with Memphis Hazard Stripes -->
+              <div class="vault-card" onclick="openCardAction('Sony A7 IV Camera', '₹2,49,990', 'EMI TRAP', '28D 14H LEFT', 249990)">
+                <div class="card-top">
+                  <div>
+                    <div class="card-title">Sony A7 IV Camera</div>
+                    <div class="card-price">₹2,49,990</div>
+                  </div>
+                  <div class="stamp-badge stamp-emi-trap">/// EMI TRAP ///</div>
+                </div>
+                <div class="card-bottom">
+                  <div class="countdown-ticker">⏱ 28D 14H LEFT</div>
+                  <div class="card-action-hint">MANAGE ▾</div>
+                </div>
+              </div>
+
+              <!-- Card 2: DUST COLLECTOR with Memphis Color Pop -->
+              <div class="vault-card" onclick="openCardAction('Trek Road Bike', '₹1,15,000', 'DUST COLLECTOR', '14D 06H LEFT', 115000)">
+                <div class="card-top">
+                  <div>
+                    <div class="card-title">Trek Road Bike</div>
+                    <div class="card-price">₹1,15,000</div>
+                  </div>
+                  <div class="stamp-badge stamp-dust-collector">◆ DUST COLLECTOR</div>
+                </div>
+                <div class="card-bottom">
+                  <div class="countdown-ticker">⏱ 14D 06H LEFT</div>
+                  <div class="card-action-hint">MANAGE ▾</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Bottom Anchored Action with Tactile Push Physics -->
+            <div class="bottom-cta-container">
+              <button class="btn-bold-primary" onclick="switchTab('logging')">
+                + LOG AN URGE
+              </button>
+            </div>
+
+            <!-- Item Action Popover (Kill / Bought) -->
+            <div class="action-popover" id="item-action-popover">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="input-label" id="popover-item-name">MANAGE VAULT ITEM</span>
+                <button onclick="closeCardAction()" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;">✕</button>
+              </div>
+              <div style="font-size: 20px; font-weight:900; font-family:var(--font-mono);" id="popover-item-price">₹0</div>
+              <button class="btn-bold-primary" onclick="confirmKillUrge()" style="background:var(--electric-lime);">
+                KILL THE URGE • CLAIM SAVINGS
+              </button>
+              <button class="btn-bold-secondary" onclick="confirmBoughtAnyway()">
+                BOUGHT ANYWAY (RELEASE LOCK)
+              </button>
+            </div>
+          </section>
+
+
+          <!-- 2. SURFACE 3: 15-SECOND LOGGING MODAL -->
+          <section class="screen-view" id="screen-logging">
+            <div class="app-nav">
+              <div class="app-title" style="color:var(--electric-lime);">15-SEC LOGGING</div>
+              <button class="icon-btn" onclick="switchTab('home')">✕ CLOSE</button>
+            </div>
+
+            <div class="input-group">
+              <label class="input-label">ITEM OR TEMPTATION</label>
+              <input type="text" class="input-field" id="log-title-input" placeholder="e.g. Leica Q3, Mechanical Keyboard" value="Leica Q3 Camera" oninput="updateDynamicVerdict()">
+            </div>
+
+            <div class="input-group" style="margin-top:12px;">
+              <label class="input-label">PRICE (₹)</label>
+              <input type="number" class="input-field input-mono" id="log-price-input" placeholder="₹0" value="540000" oninput="updateDynamicVerdict()">
+            </div>
+
+            <!-- 2 Fast Taps: Frequency -->
+            <div class="input-group" style="margin-top:14px;">
+              <label class="input-label">REALISTIC USAGE FREQUENCY</label>
+              <div class="segment-row">
+                <div class="segment-chip" id="freq-daily" onclick="selectFreq('daily')">DAILY</div>
+                <div class="segment-chip active" id="freq-weekends" onclick="selectFreq('weekends')">WEEKENDS</div>
+                <div class="segment-chip" id="freq-rarely" onclick="selectFreq('rarely')">RARELY</div>
+              </div>
+            </div>
+
+            <!-- 2 Fast Taps: Payment Mode -->
+            <div class="input-group" style="margin-top:14px;">
+              <label class="input-label">PAYMENT MODE</label>
+              <div class="segment-row">
+                <div class="segment-chip" id="mode-cash" onclick="selectMode('cash')">CASH / UPI</div>
+                <div class="segment-chip active-danger" id="mode-emi" onclick="selectMode('emi')">EMI (12-24 MO)</div>
+              </div>
+            </div>
+
+            <!-- Reactive Live Verdict Card Preview -->
+            <div class="verdict-hero-card" style="margin-top:16px;">
+              <span class="input-label">DETERMINISTIC EVALUATION</span>
+              <div id="live-stamp-pill" class="verdict-stamp-large stamp-emi-trap">/// EMI TRAP ///</div>
+              <div style="font-size:12px; color:var(--electric-lime); font-family:var(--font-mono); font-weight:800;" id="live-lock-label">
+                45-DAY COOLING-OFF VAULT
+              </div>
+              <div style="font-size:12px; color:var(--muted); line-height:1.4;" id="live-reason-label">
+                Estimated 12-mo EMI consumes >25% of your free disposable cash flow.
+              </div>
+            </div>
+
+            <div class="bottom-cta-container">
+              <button class="btn-bold-primary" onclick="sealCurrentUrgeIntoVault()">
+                SEAL IN VAULT →
+              </button>
+            </div>
+          </section>
+
+
+          <!-- 3. SURFACE 2: VAULT & TRENDS DRAWER -->
+          <section class="screen-view" id="screen-vault">
+            <div class="app-nav">
+              <div class="app-title">VAULT & TRENDS</div>
+              <button class="icon-btn" onclick="switchTab('home')">BACK ➔</button>
+            </div>
+
+            <!-- Monthly Ghost Portfolio (Brokerage Slip) -->
+            <div class="ghost-box">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="input-label" style="color:var(--electric-lime);">GHOST PORTFOLIO • NOV 2026</span>
+                <span style="font-size:10px; font-family:var(--font-mono); color:var(--muted);">BROKERAGE SLIP</span>
+              </div>
+              <div style="font-size:34px; font-weight:900; color:var(--electric-lime); margin-top:8px; font-family:var(--font-mono);">
+                ₹42,500
+              </div>
+              <div style="font-size:11px; font-family:var(--font-mono); color:var(--muted);">UNSPENT PRINCIPAL THIS MONTH</div>
+
+              <div class="ghost-stat-grid">
+                <div class="stat-row">
+                  <span class="stat-label">AVOIDED MONTHLY EMI</span>
+                  <span class="stat-val">₹12,400/mo</span>
+                </div>
+                <div class="stat-row">
+                  <span class="stat-label">FREEDOM DAYS WON</span>
+                  <span class="stat-val stat-val-highlight">+7.8 DAYS</span>
+                </div>
+                <div class="stat-row">
+                  <span class="stat-label">5-YR ALT GROWTH (12%)</span>
+                  <span class="stat-val" style="color:var(--electric-lime);">₹74,892</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Private Impulse Insights -->
+            <div class="section-head">
+              <span>PRIVATE IMPULSE INSIGHTS</span>
+              <span style="font-size:9px; color:var(--muted);">LOCAL-ONLY</span>
+            </div>
+            <div class="ghost-box" style="padding:14px;">
+              <div style="font-family:var(--font-mono); font-size:12px; color:var(--off-white); line-height:1.5;">
+                ⚠️ <strong style="color:var(--amber-warning);">72% of logged urges</strong> occur past 10:00 PM during late-night screen time.
+              </div>
+              <div style="margin-top:8px; font-family:var(--font-mono); font-size:11px; color:var(--muted);">
+                Electronics represent 84% (₹2.49L) of all resisted temptations.
+              </div>
+            </div>
+
+            <!-- Restraint Streak & Clean Day -->
+            <div class="ghost-box" style="padding:14px; display:flex; justify-content:space-between; align-items:center;">
+              <div>
+                <div style="font-family:var(--font-mono); font-size:10px; color:var(--muted);">RESTRAINT STREAK</div>
+                <div style="font-family:var(--font-mono); font-size:18px; font-weight:900; color:var(--electric-lime);" id="streak-count">
+                  🔥 14 DAYS
+                </div>
+              </div>
+              <button class="icon-btn" onclick="logCleanDay()" style="border-color:var(--electric-lime); color:var(--electric-lime);">
+                + LOG CLEAN DAY ✓
+              </button>
+            </div>
+
+            <!-- Memphis Serrated Perforated Receipt Graveyard -->
+            <div class="section-head">
+              <span>GRAVEYARD OF BAD DECISIONS (1)</span>
+              <span style="font-size:9px; color:var(--electric-lime); font-weight:800;">SHREDDED INVOICES</span>
+            </div>
+            <div class="receipt-card">
+              <div class="card-top">
+                <div>
+                  <div class="card-title" style="text-decoration:line-through; color:var(--muted);">iPad Pro 13" M4</div>
+                  <div class="card-price" style="color:var(--electric-lime);">₹1,29,900 SAVED</div>
+                </div>
+                <div class="stamp-badge stamp-legit-need">SURVIVED</div>
+              </div>
+              <div style="font-family:var(--font-mono); font-size:10px; color:var(--muted); margin-top:6px;">
+                WALKED AWAY ON NOV 18 • BOUGHT 23.8 FREEDOM DAYS
+              </div>
+            </div>
+          </section>
+
+
+          <!-- 4. ONBOARDING: 3-NUMBER BASELINE -->
+          <section class="screen-view" id="screen-onboarding">
+            <div class="app-nav">
+              <div class="app-title">BASELINE SETUP</div>
+              <button class="icon-btn" onclick="switchTab('home')">SKIP ➔</button>
+            </div>
+
+            <div style="margin-bottom:20px;">
+              <h1 style="font-size:24px; font-weight:900; line-height:1.1; letter-spacing:-0.5px;">
+                QUIET SURFACE.<br><span style="color:var(--electric-lime);">HEAVY ENGINE.</span>
+              </h1>
+              <p style="font-family:var(--font-mono); font-size:11px; color:var(--muted); margin-top:8px; line-height:1.5;">
+                Zero bank links. Zero OTPs. Zero data leaves your device. We only need 3 baseline numbers to calculate your freedom rate.
+              </p>
+            </div>
+
+            <div class="input-group">
+              <label class="input-label">1. MONTHLY TAKE-HOME INCOME (₹)</label>
+              <input type="number" class="input-field input-mono" id="setup-income" value="120000">
+            </div>
+
+            <div class="input-group" style="margin-top:14px;">
+              <label class="input-label">2. FIXED COMMITMENTS (RENT, BILLS, EMIS)</label>
+              <input type="number" class="input-field input-mono" id="setup-fixed" value="50000">
+            </div>
+
+            <div class="input-group" style="margin-top:14px;">
+              <label class="input-label">3. FREE WEEKEND / LEISURE HOURS / WEEK</label>
+              <input type="number" class="input-field input-mono" id="setup-hours" value="8">
+            </div>
+
+            <div class="bottom-cta-container">
+              <button class="btn-bold-primary" onclick="saveBaselineAndEnter()">
+                SEAL BASELINE & ENTER ➔
+              </button>
+            </div>
+          </section>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- All Surfaces Side-by-Side Wireframe Artboard (Visible when selected) -->
+    <div class="all-screens-grid" id="all-screens-wrapper">
+
+      <!-- Screen 0 -->
+      <div class="artboard-card">
+        <div class="artboard-badge">
+          <span>0. BASELINE ONBOARDING</span>
+          <span>1-TIME SETUP</span>
+        </div>
+        <div style="font-size:20px; font-weight:900;">QUIET SURFACE.<br><span style="color:var(--electric-lime);">HEAVY ENGINE.</span></div>
+        <p style="font-family:var(--font-mono); font-size:11px; color:var(--muted); margin:10px 0;">No bank linking or SMS scraping. 3 inputs only.</p>
+        <div class="input-group" style="margin-bottom:10px;"><label class="input-label">Monthly Income</label><div class="input-field input-mono">₹1,20,000</div></div>
+        <div class="input-group" style="margin-bottom:10px;"><label class="input-label">Fixed Commitments</label><div class="input-field input-mono">₹50,000</div></div>
+        <div class="input-group"><label class="input-label">Weekend Free Hours</label><div class="input-field input-mono">8 hrs/wk</div></div>
+        <div style="margin-top:auto; padding-top:16px;"><button class="btn-bold-primary" onclick="switchTab('home')">SEAL BASELINE ➔</button></div>
+      </div>
+
+      <!-- Screen 1 -->
+      <div class="artboard-card">
+        <div class="artboard-badge">
+          <span>SURFACE 1: HOME (SINGLE FOCUS)</span>
+          <span>EDITORIAL DASHBOARD</span>
+        </div>
+        <div class="hero-metric-box" style="margin-bottom:16px;">
+          <div class="hero-meta"><span class="hero-label">TOTAL SAVED THIS MONTH</span><span class="hero-flip-hint">TAP ⇄</span></div>
+          <div class="hero-amount">₹42,500</div>
+          <div class="hero-subvalue">+7.8 Freedom Days Earned</div>
+        </div>
+        <div class="section-head"><span>ACTIVE COOLING-OFF VAULTS</span><span>(2)</span></div>
+        <div class="vault-card" style="margin-bottom:10px;">
+          <div class="card-top"><div><div class="card-title">Sony A7 IV</div><div class="card-price">₹2,49,990</div></div><div class="stamp-badge stamp-emi-trap">/// EMI TRAP ///</div></div>
+          <div class="card-bottom"><div class="countdown-ticker">⏱ 28D 14H LEFT</div></div>
+        </div>
+        <div class="vault-card">
+          <div class="card-top"><div><div class="card-title">Trek Road Bike</div><div class="card-price">₹1,15,000</div></div><div class="stamp-badge stamp-dust-collector">◆ DUST COLLECTOR</div></div>
+          <div class="card-bottom"><div class="countdown-ticker">⏱ 14D 06H LEFT</div></div>
+        </div>
+        <div style="margin-top:auto; padding-top:16px;"><button class="btn-bold-primary" onclick="switchTab('logging')">+ LOG AN URGE</button></div>
+      </div>
+
+      <!-- Screen 3 -->
+      <div class="artboard-card">
+        <div class="artboard-badge">
+          <span>SURFACE 3: 15-SECOND LOGGING</span>
+          <span>BOTTOM MODAL</span>
+        </div>
+        <div class="input-group" style="margin-bottom:8px;"><label class="input-label">Item or Temptation</label><div class="input-field">Sony A7 IV Camera</div></div>
+        <div class="input-group" style="margin-bottom:12px;"><label class="input-label">Price (₹)</label><div class="input-field input-mono">₹2,49,990</div></div>
+        <div class="input-label" style="margin-bottom:4px;">2 Quick Taps</div>
+        <div class="segment-row" style="margin-bottom:8px;"><div class="segment-chip active">WEEKENDS</div><div class="segment-chip active-danger">EMI MODE</div></div>
+        <div class="verdict-hero-card" style="margin:12px 0;">
+          <span class="input-label">INSTANT VERDICT</span>
+          <div class="stamp-badge stamp-emi-trap" style="font-size:14px; padding:6px 12px;">/// EMI TRAP ///</div>
+          <div style="font-family:var(--font-mono); font-size:11px; color:var(--electric-lime);">45-DAY COOLING-OFF VAULT</div>
+        </div>
+        <div style="margin-top:auto; padding-top:16px;"><button class="btn-bold-primary" onclick="switchTab('home')">SEAL IN VAULT ➔</button></div>
+      </div>
+
+      <!-- Screen 2 -->
+      <div class="artboard-card">
+        <div class="artboard-badge">
+          <span>SURFACE 2: VAULT & TRENDS</span>
+          <span>ON-DEMAND WEALTH STATEMENT</span>
+        </div>
+        <div class="ghost-box">
+          <span class="input-label" style="color:var(--electric-lime);">GHOST PORTFOLIO • NOV 2026</span>
+          <div style="font-size:28px; font-weight:900; color:var(--electric-lime); font-family:var(--font-mono); margin-top:4px;">₹42,500</div>
+          <div class="ghost-stat-grid">
+            <div class="stat-row"><span class="stat-label">Avoided EMI</span><span class="stat-val">₹12,400/mo</span></div>
+            <div class="stat-row"><span class="stat-label">Freedom Days</span><span class="stat-val stat-val-highlight">+7.8 Days</span></div>
+          </div>
+        </div>
+        <div class="section-head"><span>GRAVEYARD OF BAD DECISIONS</span></div>
+        <div class="receipt-card"><div class="card-title" style="text-decoration:line-through; font-size:14px;">iPad Pro 13" M4</div><div class="card-price" style="color:var(--electric-lime); font-size:12px;">₹1,29,900 SAVED</div></div>
+        <div style="margin-top:auto; padding-top:16px;"><button class="btn-bold-primary" onclick="switchTab('home')">BACK TO HOME</button></div>
+      </div>
+
+    </div>
+
+    <!-- Technical & UX Documentation Sidebar -->
+    <aside class="doc-sidebar" id="doc-sidebar">
+      <div class="doc-card">
+        <h2><span>⚡</span> Dark Neo-Brutalist + Memphis Hybrid</h2>
+        <p>
+          This design system synthesizes the <strong>heavy tactile physicality of Neo-Brutalism</strong> (hard 0-blur shadows, physical click depression) with <strong>functional Memphis accents</strong> (hazard stripes for EMI traps, serrated receipt edges for shredded urges) over a quiet obsidian canvas.
+        </p>
+
+        <h3>1. Color & Physicality Tokens</h3>
+        <table class="spec-table">
+          <tr><th>Token</th><th>Value / CSS</th><th>Role</th></tr>
+          <tr><td>Obsidian Canvas</td><td>#0D0D0D + 16px Dot Grid</td><td>Background drafting board</td></tr>
+          <tr><td>Hard Drop Shadow</td><td>4px 4px 0px #000000</td><td>Tactile object weight</td></tr>
+          <tr><td>Button Press</td><td>translate(3px, 3px)</td><td>Physical friction against urge</td></tr>
+          <tr><td>Hazard Stripe</td><td>repeating-linear-gradient</td><td>EMI TRAP border texture</td></tr>
+          <tr><td>Receipt Serration</td><td>polygon() zigzag mask</td><td>Graveyard shredded invoices</td></tr>
+        </table>
+
+        <h3>2. Deterministic Verdict Rules</h3>
+        <table class="spec-table">
+          <tr><th>Stamp</th><th>Trigger Condition</th><th>Lock</th></tr>
+          <tr><td style="color:var(--safety-vermilion); font-weight:800;">/// EMI TRAP ///</td><td>EMI &gt; 25% of C_free OR &gt;45% Income</td><td>45 Days</td></tr>
+          <tr><td style="color:var(--amber-warning); font-weight:800;">◆ DUST COLLECTOR</td><td>Hobby asset, cost/use &gt; 15% price</td><td>30 Days</td></tr>
+          <tr><td style="color:var(--safety-vermilion); font-weight:800;">FANTASY SELF</td><td>&gt;80h Life-Energy + rare usage</td><td>21 Days</td></tr>
+          <tr><td style="color:var(--electric-lime); font-weight:800;">LEGIT NEED</td><td>Daily essential, &lt;15% C_free</td><td>48 Hours</td></tr>
+        </table>
+
+        <h3>3. Behavioral Dampeners (Under the Hood)</h3>
+        <p>
+          • <strong>Late-Night Buffer:</strong> Any urge logged between 10:00 PM and 5:00 AM silently receives <code>+48 hours</code> of lock time.<br>
+          • <strong>Category Penalty:</strong> 3+ items in the same category within 30 days doubles the cooling-off lock.<br>
+          • <strong>Auto-Archive:</strong> Items expired past their cooling-off timer with 2 ignored check-ins auto-archive to unspent wealth.
+        </p>
+
+        <h3>4. Financial Life-Energy Formulas</h3>
+        <p>
+          • <strong>Disposable Cash:</strong> <code>C_free = Income - Fixed_Expenses</code><br>
+          • <strong>Hourly Life Energy:</strong> <code>R_hour = Income / 176</code><br>
+          • <strong>Walk-Away Daily Rate:</strong> <code>R_day = Income / 22</code><br>
+          • <strong>Freedom Days:</strong> <code>Saved_Amount / R_day</code>
+        </p>
+      </div>
+    </aside>
+
+  </main>
+
+  <!-- Interactive JavaScript Engine -->
+  <script>
+    // State Store
+    let currentTab = 'home';
+    let heroToggle = false; // false = Total Saved, true = Freedom Days
+    let savedTotal = 42500;
+    let baselineIncome = 120000;
+    let baselineFixed = 50000;
+    let baselineHours = 8;
+    let currentFreq = 'weekends';
+    let currentMode = 'emi';
+    let streakDays = 14;
+
+    let selectedUrgeForAction = null;
+
+    function getFreedomDays(amount) {
+      const dailyRate = baselineIncome / 22.0;
+      return (amount / dailyRate).toFixed(1);
+    }
+
+    function formatCurrency(val) {
+      return '₹' + Number(val).toLocaleString('en-IN');
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      
+      // Update nav button states
+      document.querySelectorAll('.nav-tab').forEach(btn => btn.classList.remove('active'));
+      const activeBtn = Array.from(document.querySelectorAll('.nav-tab')).find(b => 
+        (tab === 'home' && b.innerText.includes('Surface 1')) ||
+        (tab === 'logging' && b.innerText.includes('Surface 3')) ||
+        (tab === 'vault' && b.innerText.includes('Surface 2')) ||
+        (tab === 'onboarding' && b.innerText.includes('Baseline')) ||
+        (tab === 'all-flow' && b.innerText.includes('All'))
+      );
+      if (activeBtn) activeBtn.classList.add('active');
+
+      if (tab === 'all-flow') {
+        document.getElementById('single-device-wrapper').style.display = 'none';
+        document.getElementById('all-screens-wrapper').classList.add('active');
+      } else {
+        document.getElementById('single-device-wrapper').style.display = 'flex';
+        document.getElementById('all-screens-wrapper').classList.remove('active');
+
+        // Hide all screens
+        document.querySelectorAll('.screen-view').forEach(s => s.classList.remove('active'));
+        
+        // Show selected screen
+        const target = document.getElementById('screen-' + tab);
+        if (target) target.classList.add('active');
+      }
+    }
+
+    function toggleHeroMetric() {
+      heroToggle = !heroToggle;
+      const amountEl = document.getElementById('hero-amount-text');
+      const labelEl = document.getElementById('hero-label-text');
+      const subEl = document.getElementById('hero-sub-text');
+
+      if (heroToggle) {
+        labelEl.innerText = 'FREEDOM DAYS EARNED';
+        amountEl.innerText = '+' + getFreedomDays(savedTotal) + ' DAYS';
+        subEl.innerText = '= ' + formatCurrency(savedTotal) + ' Unspent Principal';
+      } else {
+        labelEl.innerText = 'TOTAL SAVED THIS MONTH';
+        amountEl.innerText = formatCurrency(savedTotal);
+        subEl.innerText = '= +' + getFreedomDays(savedTotal) + ' Freedom Days Earned';
+      }
+    }
+
+    function selectFreq(freq) {
+      currentFreq = freq;
+      ['daily', 'weekends', 'rarely'].forEach(f => {
+        const el = document.getElementById('freq-' + f);
+        if (el) el.classList.toggle('active', f === freq);
+      });
+      updateDynamicVerdict();
+    }
+
+    function selectMode(mode) {
+      currentMode = mode;
+      const cash = document.getElementById('mode-cash');
+      const emi = document.getElementById('mode-emi');
+      if (mode === 'cash') {
+        cash.className = 'segment-chip active';
+        emi.className = 'segment-chip';
+      } else {
+        cash.className = 'segment-chip';
+        emi.className = 'segment-chip active-danger';
+      }
+      updateDynamicVerdict();
+    }
+
+    function updateDynamicVerdict() {
+      const price = parseFloat(document.getElementById('log-price-input').value) || 0;
+      const pill = document.getElementById('live-stamp-pill');
+      const lockLabel = document.getElementById('live-lock-label');
+      const reasonLabel = document.getElementById('live-reason-label');
+
+      const cFree = baselineIncome - baselineFixed;
+      const estEmi = (price * 1.15) / 12.0;
+
+      if (currentMode === 'emi' && (estEmi > 0.25 * cFree || estEmi > 0.45 * baselineIncome)) {
+        pill.className = 'verdict-stamp-large stamp-emi-trap';
+        pill.innerText = '/// EMI TRAP ///';
+        lockLabel.innerText = '45-DAY COOLING-OFF VAULT';
+        reasonLabel.innerText = 'Estimated 12-mo EMI consumes >25% of disposable free cash flow.';
+      } else if (currentFreq !== 'daily' && price > 50000) {
+        pill.className = 'verdict-stamp-large stamp-dust-collector';
+        pill.innerText = '◆ DUST COLLECTOR';
+        lockLabel.innerText = '30-DAY COOLING-OFF VAULT';
+        const costPerUse = (price / (currentFreq === 'weekends' ? 48 : 12)).toFixed(0);
+        reasonLabel.innerText = 'Est. cost per outing: ' + formatCurrency(costPerUse) + '. Consider renting first.';
+      } else if (currentFreq === 'daily' && price < 0.15 * cFree) {
+        pill.className = 'verdict-stamp-large stamp-legit-need';
+        pill.innerText = 'LEGIT NEED';
+        lockLabel.innerText = '48-HOUR SANITY LOCK';
+        reasonLabel.innerText = 'Daily essential within safe cash flow limits.';
+      } else {
+        pill.className = 'verdict-stamp-large stamp-fantasy-self';
+        pill.innerText = 'FANTASY SELF';
+        lockLabel.innerText = '21-DAY COOLING-OFF VAULT';
+        reasonLabel.innerText = 'High life-energy cost for rare usage impulse.';
+      }
+    }
+
+    function sealCurrentUrgeIntoVault() {
+      const title = document.getElementById('log-title-input').value || 'New Temptation';
+      const price = parseFloat(document.getElementById('log-price-input').value) || 50000;
+      const pill = document.getElementById('live-stamp-pill').innerText;
+
+      // Create new vault card element
+      const card = document.createElement('div');
+      card.className = 'vault-card';
+      const stampClass = pill.includes('EMI TRAP') ? 'stamp-emi-trap' : (pill.includes('DUST') ? 'stamp-dust-collector' : 'stamp-fantasy-self');
+      
+      card.innerHTML = `
+        <div class="card-top">
+          <div>
+            <div class="card-title">${title}</div>
+            <div class="card-price">${formatCurrency(price)}</div>
+          </div>
+          <div class="stamp-badge ${stampClass}">${pill}</div>
+        </div>
+        <div class="card-bottom">
+          <div class="countdown-ticker">⏱ 30D 00H LEFT</div>
+          <div class="card-action-hint">MANAGE ▾</div>
+        </div>
+      `;
+
+      card.onclick = () => openCardAction(title, formatCurrency(price), pill, '30D 00H LEFT', price, card);
+
+      const list = document.getElementById('home-vault-list');
+      list.prepend(card);
+
+      // Update count
+      const count = list.children.length;
+      document.getElementById('vault-count-label').innerText = `ACTIVE COOLING-OFF VAULTS (${count})`;
+
+      // Switch to home
+      switchTab('home');
+    }
+
+    function openCardAction(name, priceStr, stamp, remaining, rawPrice, cardElem) {
+      selectedUrgeForAction = { name, priceStr, stamp, rawPrice, cardElem };
+      document.getElementById('popover-item-name').innerText = name.toUpperCase();
+      document.getElementById('popover-item-price').innerText = priceStr;
+      document.getElementById('item-action-popover').classList.add('open');
+    }
+
+    function closeCardAction() {
+      document.getElementById('item-action-popover').classList.remove('open');
+      selectedUrgeForAction = null;
+    }
+
+    function confirmKillUrge() {
+      if (!selectedUrgeForAction) return;
+      savedTotal += selectedUrgeForAction.rawPrice;
+      
+      // Update UI hero
+      if (heroToggle) {
+        document.getElementById('hero-amount-text').innerText = '+' + getFreedomDays(savedTotal) + ' DAYS';
+      } else {
+        document.getElementById('hero-amount-text').innerText = formatCurrency(savedTotal);
+      }
+
+      // Remove card if exists
+      if (selectedUrgeForAction.cardElem) {
+        selectedUrgeForAction.cardElem.remove();
+        const list = document.getElementById('home-vault-list');
+        document.getElementById('vault-count-label').innerText = `ACTIVE COOLING-OFF VAULTS (${list.children.length})`;
+      }
+
+      closeCardAction();
+      alert('URGE KILLED! Added ' + selectedUrgeForAction.priceStr + ' to your unspent wealth.');
+    }
+
+    function confirmBoughtAnyway() {
+      if (!selectedUrgeForAction) return;
+      if (selectedUrgeForAction.cardElem) {
+        selectedUrgeForAction.cardElem.remove();
+        const list = document.getElementById('home-vault-list');
+        document.getElementById('vault-count-label').innerText = `ACTIVE COOLING-OFF VAULTS (${list.children.length})`;
+      }
+      closeCardAction();
+    }
+
+    function logCleanDay() {
+      streakDays++;
+      document.getElementById('streak-count').innerText = `🔥 ${streakDays} DAYS`;
+      alert('Clean day recorded! Your restraint streak is now ' + streakDays + ' days.');
+    }
+
+    function saveBaselineAndEnter() {
+      baselineIncome = parseFloat(document.getElementById('setup-income').value) || 120000;
+      baselineFixed = parseFloat(document.getElementById('setup-fixed').value) || 50000;
+      baselineHours = parseFloat(document.getElementById('setup-hours').value) || 8;
+      switchTab('home');
+    }
+
+    function toggleAnnotations() {
+      const sidebar = document.getElementById('doc-sidebar');
+      const btn = document.getElementById('toggle-annotations-btn');
+      if (sidebar.style.display === 'none') {
+        sidebar.style.display = 'flex';
+        btn.classList.add('active');
+      } else {
+        sidebar.style.display = 'none';
+        btn.classList.remove('active');
+      }
+    }
+
+    // Set time clock
+    setInterval(() => {
+      const now = new Date();
+      const h = String(now.getHours()).padStart(2, '0');
+      const m = String(now.getMinutes()).padStart(2, '0');
+      document.getElementById('device-clock').innerText = `${h}:${m}`;
+    }, 1000);
+  </script>
+</body>
+</html>

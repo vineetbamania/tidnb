@@ -312,8 +312,8 @@ class _InstantVerdictView extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        VerdictStampBadge(verdict: item.verdict),
-        const SizedBox(height: 12),
+        VerdictStampBadge(verdict: item.verdict, isHero: true, isSlanted: true),
+        const SizedBox(height: 16),
         Text(item.title, style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 4),
         Text(
