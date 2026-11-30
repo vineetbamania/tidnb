@@ -951,6 +951,7 @@
       <button class="nav-tab active" onclick="switchTab('home')">Surface 1: Home</button>
       <button class="nav-tab" onclick="switchTab('logging')">Surface 3: 15s Log Modal</button>
       <button class="nav-tab" onclick="switchTab('vault')">Surface 2: Vault & Trends</button>
+      <button class="nav-tab" onclick="switchTab('settings')">⚙ Settings & Config</button>
       <button class="nav-tab" onclick="switchTab('onboarding')">0: Baseline Setup</button>
       <button class="nav-tab" onclick="switchTab('all-flow')">⚡ All 4 Surfaces Flow</button>
     </div>
@@ -980,9 +981,14 @@
           <section class="screen-view active" id="screen-home">
             <div class="app-nav">
               <div class="app-title">TIDNB</div>
-              <button class="icon-btn" onclick="switchTab('vault')" title="Open Vault & Trends">
-                <span>VAULT ➔</span>
-              </button>
+              <div style="display:flex; gap:6px;">
+                <button class="icon-btn" onclick="switchTab('settings')" title="Settings & Config">
+                  <span>⚙</span>
+                </button>
+                <button class="icon-btn" onclick="switchTab('vault')" title="Open Vault & Trends">
+                  <span>VAULT ➔</span>
+                </button>
+              </div>
             </div>
 
             <!-- Top Hero Metric (Single-tap Toggle with Neo-Brutalist Hard Shadow) -->
@@ -1013,6 +1019,9 @@
                 </div>
                 <div class="card-bottom">
                   <div class="countdown-ticker">⏱ 28D 14H LEFT</div>
+                  <button class="icon-btn" style="padding:2px 8px; font-size:10px; border-color:var(--amber-warning); color:var(--amber-warning);" onclick="incrementCraving(event, this)">
+                    ⚡ RESISTED (<span class="crave-count">4</span>x)
+                  </button>
                   <div class="card-action-hint">MANAGE ▾</div>
                 </div>
               </div>
@@ -1028,6 +1037,9 @@
                 </div>
                 <div class="card-bottom">
                   <div class="countdown-ticker">⏱ 14D 06H LEFT</div>
+                  <button class="icon-btn" style="padding:2px 8px; font-size:10px; border-color:var(--amber-warning); color:var(--amber-warning);" onclick="incrementCraving(event, this)">
+                    ⚡ RESISTED (<span class="crave-count">2</span>x)
+                  </button>
                   <div class="card-action-hint">MANAGE ▾</div>
                 </div>
               </div>
@@ -1193,6 +1205,70 @@
             </div>
           </section>
 
+
+          <!-- 5. SETTINGS & MACHINE CONFIG (NO PROFILE NEEDED) -->
+          <section class="screen-view" id="screen-settings">
+            <div class="app-nav">
+              <div class="app-title">SETTINGS & CONFIG</div>
+              <button class="icon-btn" onclick="switchTab('home')">BACK ➔</button>
+            </div>
+
+            <!-- Zero-Server Privacy Badge -->
+            <div class="ghost-box" style="padding:14px; margin-bottom:14px; border-color:var(--electric-lime);">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="input-label" style="color:var(--electric-lime);">ZERO-SERVER ARCHITECTURE</span>
+                <span style="font-size:10px; font-family:var(--font-mono); color:var(--electric-lime);">100% PRIVATE</span>
+              </div>
+              <p style="font-family:var(--font-mono); font-size:11px; color:var(--off-white); margin-top:6px; line-height:1.4;">
+                No user profile or server account exists. All data lives in local SQLite on this hardware.
+              </p>
+            </div>
+
+            <!-- In-App Purchase Lifetime Unlock -->
+            <div class="section-head"><span>MONETIZATION & PURCHASES</span><span style="color:var(--electric-lime);">STOREKIT / PLAY</span></div>
+            <div class="vault-card" style="margin-bottom:14px;">
+              <div class="card-top">
+                <div>
+                  <div class="card-title">TIDNB Pro Lifetime</div>
+                  <div class="card-price" style="color:var(--electric-lime);">₹499 ONE-TIME</div>
+                </div>
+                <div class="stamp-badge stamp-legit-need">LIFETIME</div>
+              </div>
+              <p style="font-family:var(--font-mono); font-size:11px; color:var(--muted); line-height:1.4;">
+                Tied directly to your Apple ID / Google Account. No password needed. Unlimited vaults & deep PDF reports.
+              </p>
+              <div style="display:flex; gap:8px; margin-top:12px;">
+                <button class="btn-bold-primary" style="height:42px; font-size:12px;" onclick="alert('Simulated In-App Purchase via StoreKit 2 / Google Play Billing')">UNLOCK PRO</button>
+                <button class="btn-bold-secondary" style="height:42px; font-size:11px; margin-top:0;" onclick="alert('Entitlements queried from device App Store receipt cache. Purchases restored.')">RESTORE</button>
+              </div>
+            </div>
+
+            <!-- Baseline Configuration -->
+            <div class="section-head"><span>3-NUMBER FINANCIAL BASELINE</span><button class="icon-btn" onclick="switchTab('onboarding')" style="padding:2px 8px; font-size:10px;">EDIT ✎</button></div>
+            <div class="vault-card" style="margin-bottom:14px;">
+              <div class="stat-row"><span class="stat-label">Monthly Take-Home</span><span class="stat-val">₹1,20,000</span></div>
+              <div class="stat-row" style="margin-top:8px;"><span class="stat-label">Fixed Commitments</span><span class="stat-val">₹50,000</span></div>
+              <div class="stat-row" style="margin-top:8px;"><span class="stat-label">Leisure Hours / Week</span><span class="stat-val">8 hrs</span></div>
+            </div>
+
+            <!-- Data Export & Backup -->
+            <div class="section-head"><span>DATA PORTABILITY & BACKUP</span></div>
+            <div style="display:flex; gap:8px; margin-bottom:14px;">
+              <button class="btn-bold-secondary" style="flex:1; margin-top:0;" onclick="alert('Exported tidnb_backup.json to device storage.')">EXPORT JSON</button>
+              <button class="btn-bold-secondary" style="flex:1; margin-top:0;" onclick="alert('Exported tidnb_urges.csv for Excel.')">EXPORT CSV</button>
+            </div>
+
+            <!-- Legal, Disclaimers & Support -->
+            <div class="section-head"><span>LEGAL & SUPPORT</span></div>
+            <div class="vault-card">
+              <div style="font-family:var(--font-mono); font-size:11px; color:var(--muted); line-height:1.5;">
+                • <strong>Disclaimer:</strong> TIDNB is a personal habit restraint tool, not a certified financial advisor.<br>
+                • <strong>Compliance:</strong> Zero-telemetry compliant with India DPDP Act (2023) & GDPR.<br>
+                • <strong>Support:</strong> <a href="mailto:support@tidnb.app" style="color:var(--electric-lime);">support@tidnb.app</a><br>
+                • <strong>Version:</strong> v1.0.0+1 (Build 2026.11)
+              </div>
+            </div>
+          </section>
 
           <!-- 4. ONBOARDING: 3-NUMBER BASELINE -->
           <section class="screen-view" id="screen-onboarding">
@@ -1383,6 +1459,17 @@
 
     function formatCurrency(val) {
       return '₹' + Number(val).toLocaleString('en-IN');
+    }
+
+    function incrementCraving(e, btn) {
+      e.stopPropagation();
+      const countSpan = btn.querySelector('.crave-count');
+      let count = parseInt(countSpan.innerText) || 0;
+      count++;
+      countSpan.innerText = count;
+      btn.style.transform = 'scale(1.15)';
+      setTimeout(() => btn.style.transform = 'scale(1)', 150);
+      alert('Craving resisted! You stayed strong ' + count + ' times on this urge.');
     }
 
     function switchTab(tab) {
