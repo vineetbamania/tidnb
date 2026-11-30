@@ -13,7 +13,7 @@
 | **Module 4** | **"Survived the Urge" Social Brag Card Generator** | Presentation, Core Utils | ✅ **Completed & Verified** | 42 / 42 Passed (91.18% Cov) |
 | **Module 5** | **Data Portability (Export JSON Backup & CSV Ledger, Import Restore)** | Data, Repo, State, UI | ✅ **Completed & Verified** | 48 / 48 Passed (92.11% Cov) |
 | **Module 6** | **Monthly Ghost Portfolio PDF Slip Export** | Data, Core, Presentation | ✅ **Completed & Verified** | 61 / 61 Passed (93.84% Cov) |
-| **Module 7** | **OS Home & Lock Screen Widgets** (iOS / Android) | Platform Channel, Native | 📋 Queued | — |
+| **Module 7** | **OS Home & Lock Screen Widgets** (iOS / Android) | Platform Channel, Native, Core, State | ✅ **Completed & Verified** | 66 / 66 Passed (93.49% Cov) |
 | **Module 8** | **TIDNB Pro Lifetime Unlock (StoreKit / Play)** | Data, State, Presentation | 📋 Queued | — |
 
 ---
@@ -23,8 +23,7 @@
 ### Module 1: Urge Craving Resistance Counter
 * **Domain:** Added `cravingsResistedCount` to `UrgeItem` with `copyWith`, `toMap`, and `fromMap`.
 * **Database:** SQLite schema upgraded to `version: 2` with automatic additive migration:  
-  `ALTER TABLE urges ADD COLUMN cravings_resisted_count INTEGER NOT NULL DEFAULT 0`.
-* **Repository:** Added `incrementCravingCount(id)` to `TidnbRepository` and `MockTidnbRepository`.
+  `ALTER TABLE urges ADD COLUMN cravings_resisted_count INTEGER NOT NULL DEFAULT 0`.\n* **Repository:** Added `incrementCravingCount(id)` to `TidnbRepository` and `MockTidnbRepository`.
 * **Controller:** Added `incrementCraving(id)` to `TidnbController` with reactive `_refreshData()` & `notifyListeners()`.
 * **UI:** Added tactile `[⚡ RESISTED x +]` button with `HapticFeedback.lightImpact()` to `VaultItemCard`. Also surfaced resisted count in the vault action bottom sheet.
 * **Testing:** All 28 unit, domain, repository, controller, and widget integration tests passed.
@@ -93,4 +92,24 @@
   * Added unit test suite `test/core/pdf_slip_generator_test.dart` verifying PDF document generation and `%PDF-` structure.
   * Added controller test in `test/state/tidnb_controller_test.dart`.
   * Added widget test suite `test/presentation/vault_trends_screen_test.dart` verifying button presence, interaction, and share feedback.
-  * Total suite now stands at **61 / 61 tests passing with 93.84% overall coverage** (threshold $\ge 80\%$).
+
+### Module 7: OS Home & Lock Screen Widgets (iOS / Android)
+* **Data Payload & Sync Service:** Created `lib/core/services/home_widget_service.dart` with `WidgetSnapshot` and `HomeWidgetService`:
+  * *Small Widget (2x2) Snapshot:* Freedom Days (`+X.XD`), Total Saved (`₹X SAVED`), and Restraint Streak (`🔥 X-DAY STREAK`).
+  * *Medium Widget (4x2) Snapshot:* Nearest active cooling vault title, verdict stamp badge (`[/// EMI TRAP ///]`), formatted price, live countdown string (`XD XH LEFT` or `UNLOCKED`), and cravings resisted counter.
+  * *Lock Screen Complication Snapshot:* Compact single-line summary (`+X.X Freedom Days Won • Next unlock in XD`).
+  * *Deep Link Wiring:* Maps `tidnb://log_urge` directly into the 15-second urge logger bottom sheet.
+* **State Controller Integration:** Added `buildWidgetSnapshot({DateTime? now})`, `syncHomeWidget({DateTime? now})`, and reactive non-blocking background sync during `_refreshData()` in `TidnbController`.
+* **Android Native Implementations:**
+  * Created `res/layout/tidnb_small_widget.xml` and `res/layout/tidnb_medium_widget.xml` adhering strictly to high-contrast Neo-Brutalist design tokens.
+  * Created `res/xml/tidnb_small_widget_info.xml` and `res/xml/tidnb_medium_widget_info.xml`.
+  * Created `TidnbSmallWidgetProvider.kt` and `TidnbMediumWidgetProvider.kt` with click intents routing to `tidnb://home` and `tidnb://log_urge`.
+  * Registered receivers and `tidnb://` deep-link filter in `android/app/src/main/AndroidManifest.xml`.
+* **iOS Native Implementations:**
+  * Created `ios/Runner/TidnbWidgets.swift` featuring SwiftUI WidgetKit implementations for Small, Medium, and Accessory (Circular / Inline Complications) reading from App Group `group.com.tidnb.tidnb`.
+  * Registered `CFBundleURLTypes` for `tidnb://` scheme in `ios/Runner/Info.plist`.
+* **Testing & Verification:**
+  * Added unit test suite `test/core/home_widget_service_test.dart` verifying data serialization, countdown formatting, and platform channel synchronization.
+  * Added controller tests in `test/state/tidnb_controller_test.dart`.
+  * Total suite now stands at **66 / 66 tests passing with 93.49% overall coverage** (threshold $\ge 80\%$).
+  * Built debug APK (`flutter build apk --debug`) cleanly with 0 native errors.

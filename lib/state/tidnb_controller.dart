@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../core/services/home_widget_service.dart';
 import '../core/services/pdf_slip_generator.dart';
 import '../data/repositories/tidnb_repository.dart';
 import '../domain/engine/tidnb_engine.dart';
@@ -11,14 +12,19 @@ import '../domain/models/urge_item.dart';
 import '../domain/models/user_baseline.dart';
 
 /// Application state controller linking the deterministic engine and SQLite
-/// repository to the 3-surface UI.
+/// repository to the 3-surface UI and OS Home/Lock screen widgets.
 class TidnbController extends ChangeNotifier {
-  TidnbController({TidnbRepository? repository, TidnbEngine? engine})
-    : _repository = repository ?? TidnbRepository(),
-      _engine = engine ?? const TidnbEngine();
+  TidnbController({
+    TidnbRepository? repository,
+    TidnbEngine? engine,
+    HomeWidgetService? widgetService,
+  }) : _repository = repository ?? TidnbRepository(),
+       _engine = engine ?? const TidnbEngine(),
+       _widgetService = widgetService ?? const HomeWidgetService();
 
   final TidnbRepository _repository;
   final TidnbEngine _engine;
+  final HomeWidgetService _widgetService;
 
   bool _isLoading = true;
   bool get isLoading => _isLoading;
@@ -40,6 +46,9 @@ class TidnbController extends ChangeNotifier {
 
   ImpulseInsights? _insights;
   ImpulseInsights? get insights => _insights;
+
+  WidgetSnapshot? _lastWidgetSnapshot;
+  WidgetSnapshot? get lastWidgetSnapshot => _lastWidgetSnapshot;
 
   /// Surface 1 Hero Metric toggle: `false` = Total Saved This Month,
   /// `true` = Freedom Days Earned.
@@ -203,6 +212,56 @@ class TidnbController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Constructs a deterministic payload snapshot for OS Home and Lock screen widgets.
+  WidgetSnapshot buildWidgetSnapshot({DateTime? now}) {
+    final timestamp = now ?? DateTime.now();
+    final streak = _insights?.restraintStreakDays ?? 0;
+    final freedomDays = _baseline?.freedomDaysFor(_savedThisMonth) ?? 0.0;
+
+    UrgeItem? nearest;
+    if (_activeVaults.isNotEmpty) {
+      final sorted = List<UrgeItem>.from(_activeVaults)
+        ..sort((a, b) => a.unlockAt.compareTo(b.unlockAt));
+      nearest = sorted.first;
+    }
+
+    final countdown = nearest != null
+        ? WidgetSnapshot.formatRemainingTime(nearest.unlockAt, timestamp)
+        : null;
+
+    final String lockSummary;
+    if (nearest != null) {
+      final diff = nearest.unlockAt.difference(timestamp);
+      final days = diff.inDays > 0 ? '${diff.inDays}D' : '${diff.inHours}H';
+      lockSummary =
+          '+${freedomDays.toStringAsFixed(1)} Freedom Days Won • Next unlock in $days';
+    } else {
+      lockSummary =
+          '+${freedomDays.toStringAsFixed(1)} Freedom Days Won • Vault clear';
+    }
+
+    return WidgetSnapshot(
+      totalSavedMonth: _savedThisMonth,
+      freedomDaysWon: freedomDays,
+      restraintStreakDays: streak,
+      nearestUrgeTitle: nearest?.title,
+      nearestUrgeVerdict: nearest?.verdict.stampLabel,
+      nearestUrgePrice: nearest?.price,
+      nearestUrgeLockTimeRemaining: countdown,
+      nearestUrgeResistedCount: nearest?.cravingsResistedCount ?? 0,
+      lockScreenSummary: lockSummary,
+      lastSyncTimestamp: timestamp,
+    );
+  }
+
+  /// Synchronizes widget data with iOS WidgetKit and Android AppWidget.
+  Future<WidgetSnapshot> syncHomeWidget({DateTime? now}) async {
+    final snapshot = buildWidgetSnapshot(now: now);
+    _lastWidgetSnapshot = snapshot;
+    await _widgetService.syncSnapshot(snapshot);
+    return snapshot;
+  }
+
   Future<void> _refreshData({DateTime? now}) async {
     final timestamp = now ?? DateTime.now();
 
@@ -227,6 +286,10 @@ class TidnbController extends ChangeNotifier {
         month: timestamp,
       );
     }
+
+    final snapshot = buildWidgetSnapshot(now: timestamp);
+    _lastWidgetSnapshot = snapshot;
+    _widgetService.syncSnapshot(snapshot).catchError((_) {});
   }
 
   String _generateId(DateTime timestamp) {

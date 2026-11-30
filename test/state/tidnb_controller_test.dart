@@ -238,5 +238,35 @@ void main() {
         expect(pdfBytes.lengthInBytes, greaterThan(1000));
       },
     );
+
+    test(
+      'buildWidgetSnapshot computes and syncs real-time OS widget state',
+      () async {
+        await controller.initialize();
+        await controller.saveBaseline(
+          monthlyTakeHome: 120000,
+          fixedCommitments: 50000,
+          freeHoursPerWeek: 10,
+        );
+
+        final loggedTime = DateTime(2026, 6, 1, 12, 0);
+        await controller.logUrge(
+          title: 'Sony A7 IV Camera',
+          price: 240000,
+          usageFrequency: UsageFrequency.weekends,
+          paymentMode: PaymentMode.cashUpi,
+          category: UrgeCategory.hobbyRecreational,
+          now: loggedTime,
+        );
+
+        final snapshot = await controller.syncHomeWidget(now: loggedTime);
+        expect(snapshot.nearestUrgeTitle, 'Sony A7 IV Camera');
+        expect(snapshot.nearestUrgeVerdict, 'FANTASY SELF');
+        expect(snapshot.nearestUrgePrice, 240000.0);
+        expect(snapshot.nearestUrgeLockTimeRemaining, isNotNull);
+        expect(snapshot.lockScreenSummary, contains('Freedom Days Won'));
+        expect(controller.lastWidgetSnapshot, isNotNull);
+      },
+    );
   });
 }
