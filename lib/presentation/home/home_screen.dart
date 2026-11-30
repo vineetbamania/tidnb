@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/theme/tidnb_theme.dart';
 import '../../state/tidnb_controller.dart';
 import '../logging/log_urge_sheet.dart';
+import '../settings/settings_screen.dart';
 import '../vault_drawer/vault_trends_screen.dart';
 import 'widgets/hero_metric_header.dart';
 import 'widgets/vault_item_card.dart';
@@ -35,6 +36,14 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
+  void _openSettings(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SettingsScreen(controller: controller),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
@@ -52,6 +61,12 @@ class HomeScreen extends StatelessWidget {
           ),
         ),
         actions: [
+          IconButton(
+            key: const Key('open_settings_button'),
+            tooltip: 'Machine Config & Settings',
+            onPressed: () => _openSettings(context),
+            icon: const Icon(Icons.settings_outlined),
+          ),
           IconButton(
             key: const Key('open_vault_drawer_button'),
             tooltip: 'Vault & Trends',
