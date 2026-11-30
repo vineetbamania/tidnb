@@ -1,7 +1,9 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../core/services/pdf_slip_generator.dart';
 import '../data/repositories/tidnb_repository.dart';
 import '../domain/engine/tidnb_engine.dart';
 import '../domain/models/ghost_portfolio.dart';
@@ -237,6 +239,35 @@ class TidnbController extends ChangeNotifier {
 
   /// Exports spreadsheet-ready RFC 4180 CSV ledger of all urges.
   Future<String> exportCsvLedger() => _repository.exportCsvLedger();
+
+  /// Generates brokerage-style Monthly Ghost Portfolio transaction slip PDF.
+  Future<Uint8List> generateMonthlyPdfSlip({
+    PdfSlipGenerator? generator,
+    DateTime? month,
+  }) async {
+    final gen = generator ?? const PdfSlipGenerator();
+    final targetMonth = month ?? DateTime.now();
+
+    final portfolio =
+        _ghostPortfolio ??
+        await _repository.buildMonthlyGhostPortfolio(
+          baseline:
+              _baseline ??
+              UserBaseline(
+                monthlyTakeHome: 0,
+                fixedCommitments: 0,
+                freeHoursPerWeek: 0,
+                updatedAt: targetMonth,
+              ),
+          month: targetMonth,
+        );
+
+    return gen.generate(
+      portfolio: portfolio,
+      baseline: _baseline,
+      generatedAt: targetMonth,
+    );
+  }
 
   /// Restores vault state from an offline JSON backup dump.
   Future<bool> importJsonBackup(String jsonStr, {DateTime? now}) async {

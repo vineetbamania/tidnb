@@ -219,5 +219,24 @@ void main() {
       expect(controller.checkInHour, 22);
       expect(controller.checkInMinute, 0);
     });
+
+    test(
+      'generateMonthlyPdfSlip generates non-empty PDF bytes for current month',
+      () async {
+        await controller.initialize();
+        await controller.saveBaseline(
+          monthlyTakeHome: 120000,
+          fixedCommitments: 50000,
+          freeHoursPerWeek: 10,
+        );
+
+        final pdfBytes = await controller.generateMonthlyPdfSlip(
+          month: DateTime(2026, 11, 1),
+        );
+
+        expect(pdfBytes, isNotEmpty);
+        expect(pdfBytes.lengthInBytes, greaterThan(1000));
+      },
+    );
   });
 }

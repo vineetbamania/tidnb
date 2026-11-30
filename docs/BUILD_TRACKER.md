@@ -12,7 +12,7 @@
 | **Module 3** | **In-App Manifesto & Rules FAQ Screen** | Presentation | ✅ **Completed & Verified** | 37 / 37 Passed (88.40% Cov) |
 | **Module 4** | **"Survived the Urge" Social Brag Card Generator** | Presentation, Core Utils | ✅ **Completed & Verified** | 42 / 42 Passed (91.18% Cov) |
 | **Module 5** | **Data Portability (Export JSON Backup & CSV Ledger, Import Restore)** | Data, Repo, State, UI | ✅ **Completed & Verified** | 48 / 48 Passed (92.11% Cov) |
-| **Module 6** | **Monthly Ghost Portfolio PDF Slip Export** | Data, Core, Presentation | ⏳ **Ready to Build** | — |
+| **Module 6** | **Monthly Ghost Portfolio PDF Slip Export** | Data, Core, Presentation | ✅ **Completed & Verified** | 61 / 61 Passed (93.84% Cov) |
 | **Module 7** | **OS Home & Lock Screen Widgets** (iOS / Android) | Platform Channel, Native | 📋 Queued | — |
 | **Module 8** | **TIDNB Pro Lifetime Unlock (StoreKit / Play)** | Data, State, Presentation | 📋 Queued | — |
 
@@ -80,4 +80,17 @@
 * **VaultItemCard Test Suite & Coverage:**
   * Added dedicated widget test suite `test/presentation/vault_item_card_test.dart` exercising all action sheet buttons, unlocked clearing, clock tampering guard, and craving pulses.
   * Coverage for `vault_item_card.dart` lifted from 52.33% to **97.83%**.
-  * Total suite now stands at **56 / 56 tests passing with 93.68% overall coverage**.
+
+### Module 6: Monthly Ghost Portfolio PDF Slip Export
+* **PDF Slip Generator Engine:** Created `lib/core/services/pdf_slip_generator.dart` generating a high-contrast Neo-Brutalist A4 transaction statement:
+  * *Top Banner:* "THINGS I DID NOT BUY (TIDNB)", statement month label, and exact generation timestamp.
+  * *Unspent Principal Hero Box:* Bold unspent total, Freedom Days Won, avoided monthly EMI, and 5-Year alt-reality compounded projection (12%).
+  * *Defeated Impulses Ledger:* Table with date, temptation title, category, verdict stamp, and saved amount; handles empty months gracefully.
+  * *Zero-Server Verification Footer:* "100% ON-DEVICE SQLITE | DETERMINISTIC ENGINE V1 | ZERO SERVER DATA".
+* **State Controller Integration:** Added `generateMonthlyPdfSlip({PdfSlipGenerator? generator, DateTime? month})` to `TidnbController`.
+* **UI Integration:** Added `[EXPORT PDF SLIP ➔]` button (`export_pdf_slip_button`) to `VaultTrendsScreen` in the Ghost Portfolio section, using `Printing.sharePdf(...)` to trigger native platform print/share/save sheets with haptic feedback and snackbar confirmation.
+* **Testing & Verification:**
+  * Added unit test suite `test/core/pdf_slip_generator_test.dart` verifying PDF document generation and `%PDF-` structure.
+  * Added controller test in `test/state/tidnb_controller_test.dart`.
+  * Added widget test suite `test/presentation/vault_trends_screen_test.dart` verifying button presence, interaction, and share feedback.
+  * Total suite now stands at **61 / 61 tests passing with 93.84% overall coverage** (threshold $\ge 80\%$).
