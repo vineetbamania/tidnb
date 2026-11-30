@@ -51,3 +51,17 @@ This context document serves as the single source of truth for AI agents, develo
 2. **Never import UI packages into `domain/`:** Keep domain models and the engine pure Dart.
 3. **Always preserve 100% test pass rate:** Run `flutter test` and `flutter analyze` after every modification.
 4. **Always provide test fixtures and mocks:** Do not perform live disk I/O in widget unit tests; use `MockTidnbRepository`.
+
+---
+
+## 6. Project Skills Reference (`skills/`)
+- `skills/pr-ready/`: Prepares a pull request with full quality audits and formatted PR description.
+- `skills/pr-summary/`: Extracts layer-by-layer diff and generates editorial release notes.
+- `skills/pre-push-review/`: Pre-push safety check verifying zero debug leaks, zero telemetry, and passes sanity test.
+- `skills/app-check/`: Fast local development health check (lint, deps, fast unit tests).
+- `skills/security-privacy-check/`: Verifies zero user financial data leakage and local sandbox boundaries.
+- `skills/e2e-flow/`: Simulates the 3-surface user journey and executes widget integration tests.
+- `skills/release-check/`: Production deployment audit for Android AAB and iOS IPA builds.
+- `skills/code-standards/`: Enforces layer boundaries, immutable models, and brutalist design tokens.
+- `skills/tidnb-engine-sim/`: Mathematical simulator for the deterministic financial rules engine.
+- `skills/tidnb-audit/`: High-level quality and architecture audit against TIDNB specifications.

@@ -99,7 +99,15 @@ tidnb/
 │   ├── coverage.sh            # Run tests with code coverage & threshold check
 │   ├── verify_sanity.sh       # Comprehensive sanity runner (format, lint, tests)
 │   └── run_tests.sh           # Test runner
-├── skills/                    # Agent & developer skills
+├── skills/                    # Developer & AI agent workflow skills
+│   ├── pr-ready/              # End-to-end PR preparation and report generator
+│   ├── pr-summary/            # Layer-by-layer diff and changelog generator
+│   ├── pre-push-review/       # Final pre-push quality gate & sanity auditor
+│   ├── app-check/             # Rapid local development health check
+│   ├── security-privacy-check/# Zero-telemetry & local sandbox privacy auditor
+│   ├── e2e-flow/              # End-to-end user loop simulation runner
+│   ├── release-check/         # Production deployment (.aab / .ipa) verification
+│   ├── code-standards/        # Architectural layer boundary & design token linter
 │   ├── tidnb-engine-sim/      # Math engine simulation skill
 │   └── tidnb-audit/           # Codebase quality & standards audit skill
 ├── .github/                   # CI workflow, PR template, issue templates
