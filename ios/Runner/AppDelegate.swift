@@ -36,7 +36,12 @@ import UserNotifications
         let args = call.arguments as? [String: Any]
         let hour = min(max(args?["hour"] as? Int ?? 21, 0), 23)
         let minute = min(max(args?["minute"] as? Int ?? 30, 0), 59)
-        self.scheduleDailyCheckIn(hour: hour, minute: minute) { granted in
+        let requestPermission = (args?["requestPermission"] as? Bool) ?? true
+        self.scheduleDailyCheckIn(
+          hour: hour,
+          minute: minute,
+          requestPermission: requestPermission
+        ) { granted in
           DispatchQueue.main.async {
             result(granted)
           }
@@ -75,18 +80,19 @@ import UserNotifications
     let value = defaults.string(forKey: pendingSharedKey)
     if value != nil {
       defaults.removeObject(forKey: pendingSharedKey)
-      defaults.synchronize()
     }
     return value
   }
 
-  private func scheduleDailyCheckIn(hour: Int, minute: Int, completion: @escaping (Bool) -> Void) {
+  private func scheduleDailyCheckIn(
+    hour: Int,
+    minute: Int,
+    requestPermission: Bool,
+    completion: @escaping (Bool) -> Void
+  ) {
     let center = UNUserNotificationCenter.current()
-    center.requestAuthorization(options: [.alert, .sound, .badge]) { granted, _ in
-      guard granted else {
-        completion(false)
-        return
-      }
+
+    let scheduleRequest: () -> Void = {
       center.removePendingNotificationRequests(withIdentifiers: [self.checkInRequestId])
 
       let content = UNMutableNotificationContent()
@@ -106,6 +112,30 @@ import UserNotifications
       )
       center.add(request) { error in
         completion(error == nil)
+      }
+    }
+
+    center.getNotificationSettings { settings in
+      switch settings.authorizationStatus {
+      case .authorized, .provisional, .ephemeral:
+        scheduleRequest()
+      case .notDetermined:
+        guard requestPermission else {
+          center.removePendingNotificationRequests(withIdentifiers: [self.checkInRequestId])
+          completion(false)
+          return
+        }
+        center.requestAuthorization(options: [.alert, .sound, .badge]) { granted, _ in
+          guard granted else {
+            center.removePendingNotificationRequests(withIdentifiers: [self.checkInRequestId])
+            completion(false)
+            return
+          }
+          scheduleRequest()
+        }
+      default:
+        center.removePendingNotificationRequests(withIdentifiers: [self.checkInRequestId])
+        completion(false)
       }
     }
   }

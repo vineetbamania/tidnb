@@ -62,6 +62,31 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
+  Future<void> _handleMarkBought(BuildContext context, String urgeId) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await controller.markBought(urgeId);
+    } on StateError {
+      messenger.clearSnackBars();
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Clock discrepancy detected. Vault unlock is temporarily frozen.',
+          ),
+          backgroundColor: TidnbColors.surfaceElevated,
+        ),
+      );
+    } catch (_) {
+      messenger.clearSnackBars();
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Unable to mark urge as bought right now.'),
+          backgroundColor: TidnbColors.surfaceElevated,
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final now = this.now ?? DateTime.now();
@@ -165,7 +190,8 @@ class HomeScreen extends StatelessWidget {
                             now: now,
                             isClockTampered: controller.isClockTampered,
                             onKillUrge: () => controller.killUrge(item.id),
-                            onMarkBought: () => controller.markBought(item.id),
+                            onMarkBought: () =>
+                                _handleMarkBought(context, item.id),
                             onIncrementCraving: () =>
                                 controller.incrementCraving(item.id),
                           );

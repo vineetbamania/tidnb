@@ -1,4 +1,4 @@
-package com.tidnb.tidnb
+package com.vineetbamania.tidnb
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
@@ -18,7 +18,7 @@ import java.io.File
 class TidnbUrgeCounterWidgetProvider : HomeWidgetProvider() {
 
     companion object {
-        const val ACTION_INCREMENT_URGE = "com.tidnb.tidnb.ACTION_INCREMENT_URGE"
+        const val ACTION_INCREMENT_URGE = "com.vineetbamania.tidnb.ACTION_INCREMENT_URGE"
         const val EXTRA_URGE_ID = "urge_id"
 
         fun handleIncrement(context: Context, urgeId: String) {

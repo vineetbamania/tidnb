@@ -1,4 +1,4 @@
-package com.tidnb.tidnb
+package com.vineetbamania.tidnb
 
 import android.app.Notification
 import android.app.NotificationChannel

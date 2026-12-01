@@ -34,7 +34,7 @@ When a user shares a product link from Amazon, Flipkart, or a browser:
 
 ### Step 3: SQLite Sandbox Boundary Audit
 Verify database files are written strictly to internal application sandboxes:
-- Android: `/data/data/com.tidnb.tidnb/databases/tidnb.db` (never `Environment.getExternalStorageDirectory()`).
+- Android: `/data/data/com.vineetbamania.tidnb/databases/tidnb.db` (never `Environment.getExternalStorageDirectory()`).
 - iOS: `ApplicationSupportDirectory` or designated App Group container (`group.com.tidnb.tidnb`).
 - Confirm Android Auto Backup & Device Transfer rules exclude unencrypted financial baselines (`android:allowBackup="false"`, `android:fullBackupContent="false"`, and `android:dataExtractionRules="@xml/tidnb_data_extraction_rules"`).
 

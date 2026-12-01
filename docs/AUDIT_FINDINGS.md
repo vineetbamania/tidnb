@@ -23,6 +23,13 @@
 | **AUD-013** | Medium | iOS / Share Extension | Missing native `TidnbShareExtension` target and App Group `tidnb://share` handoff specified by `docs/ios/SHARE_EXTENSION.md` | **RESOLVED** |
 | **AUD-014** | Low | Platform / Permissions | Clarify iOS `NSPhotoLibraryUsageDescription` alongside `NSPhotoLibraryAddUsageDescription` for `gal` and Android `WRITE_EXTERNAL_STORAGE` `maxSdkVersion="29"` exception | **RESOLVED** |
 | **AUD-015** | Low | CI & Docs | `.github/workflows/ci.yml` lacks `>= 80%` `lcov.info` threshold gate; documentation exhibits schema, palette, pricing, and channel-name drift | **RESOLVED** |
+| **AUD-016** | Medium | State / Native Notifications | Cold-start notification sync triggers unprompted OS permission dialog; `toggleDailyCheckIn`/`setCheckInTime` lack error-rollback guards | **RESOLVED** |
+| **AUD-017** | Medium | iOS / Native Bridge | `ShareViewController` & `AppDelegate` call deprecated `UserDefaults.synchronize()`, handle only `String` items, and may complete extension before `tidnb://share` opens | **RESOLVED** |
+| **AUD-018** | Medium | UI / Error Recovery | `LogUrgeSheet`, `HomeScreen`, and `_RecalibrateBaselineSheet` drop vault/baseline errors silently or leave `_saving = true` on failure | **RESOLVED** |
+| **AUD-019** | Medium | Data / Backup | `TidnbRepository.parseJsonBackup` skips `schema_version` bounds, `resolvedAt < createdAt`, and finite non-negative check on derived urge metrics | **RESOLVED** |
+| **AUD-020** | Low | Core / Consistency | App version, engine label, and SQLite schema version duplicated across UI screens and JSON exports | **RESOLVED** |
+| **AUD-021** | Low | UI / Android Palette & Build | `BragCardScreen` lacks `.isFinite` price guard; `TidnbMediumWidgetProvider` uses `#FFB300` instead of `#FFB000`; `build.gradle.kts` `storeFile` assumes `android/app`-relative path | **RESOLVED** |
+| **AUD-022** | Low | Tooling / QA | `scripts/verify_sanity.sh` & `scripts/coverage.sh` lack `--fatal-infos`, pure-Dart/zero-`!` guards, and strict `>= 80%` failure exit | **RESOLVED** |
 
 ---
 
@@ -71,10 +78,10 @@
 ### AUD-009 — Android Release R8 Code & Resource Shrinking
 * **Files:** `android/app/build.gradle.kts`, `android/app/proguard-rules.pro`
 * **Issue:** `buildTypes.release` lacked `isMinifyEnabled = true`, `isShrinkResources = true`, and `proguardFiles(...)`, omitting `android/app/proguard-rules.pro`.
-* **Resolution:** Created `android/app/proguard-rules.pro` preserving Flutter, `com.tidnb.tidnb.*` native widgets/receivers, `@Keep` members, and Google Play Billing classes; enabled `isMinifyEnabled = true` and `isShrinkResources = true` in `buildTypes.release`. Verified with clean `flutter build apk --release --target-platform android-arm64`.
+* **Resolution:** Created `android/app/proguard-rules.pro` preserving Flutter, `com.vineetbamania.tidnb.*` (originally `com.tidnb.tidnb.*` prior to Play Console package alignment) native widgets/receivers, `@Keep` members, and Google Play Billing classes; enabled `isMinifyEnabled = true` and `isShrinkResources = true` in `buildTypes.release`. Verified with clean release AAB/APK builds.
 
 ### AUD-010 — Android Launch Mode, MIME Parsing, Notification Importance & Widget SQL Guard
-* **Files:** `android/app/src/main/AndroidManifest.xml`, `android/app/src/main/kotlin/com/tidnb/tidnb/MainActivity.kt`, `android/app/src/main/kotlin/com/tidnb/tidnb/DailyCheckInReceiver.kt`, `android/app/src/main/kotlin/com/tidnb/tidnb/TidnbUrgeCounterWidgetProvider.kt`, `docs/android/STANDARDS.md`
+* **Files:** `android/app/src/main/AndroidManifest.xml`, `android/app/src/main/kotlin/com/vineetbamania/tidnb/MainActivity.kt`, `android/app/src/main/kotlin/com/vineetbamania/tidnb/DailyCheckInReceiver.kt`, `android/app/src/main/kotlin/com/vineetbamania/tidnb/TidnbUrgeCounterWidgetProvider.kt`, `docs/android/STANDARDS.md`
 * **Issue:** `MainActivity` used `launchMode="singleTop"` (risking duplicate task instances from external shares), checked `intent.type == "text/plain"` strictly (missing `"text/plain; charset=utf-8"`), `DailyCheckInReceiver` used `IMPORTANCE_DEFAULT` without vibration, and `TidnbUrgeCounterWidgetProvider` updated SQLite by `id` alone without filtering `status = 'active_vault'`.
 * **Resolution:** Set `android:launchMode="singleTask"`, relaxed MIME check to `intent.type?.startsWith("text/plain") == true`, upgraded notification channel to `IMPORTANCE_HIGH` with `enableVibration(true)`, constrained SQLite increment to `WHERE id = ? AND status = 'active_vault'`, and aligned `docs/android/STANDARDS.md` to document `AlarmManager.setInexactRepeating`.
 
@@ -102,3 +109,38 @@
 * **Files:** `.github/workflows/ci.yml`, `README.md`, `docs/{STANDARDS,ARCHITECTURE,MONETIZATION_AFFILIATES,WIREFRAMES}.md`, `docs/android/{README,STANDARDS,SHARE_SHEET}.md`, `docs/ios/{STANDARDS,SHARE_EXTENSION,RELEASE}.md`, `skills/code-standards/SKILL.md`, `docs/AUDIT_FINDINGS.md`, `docs/BUILD_TRACKER.md`
 * **Issue:** CI workflow checked existence of `coverage/lcov.info` without enforcing the `>= 80%` threshold, and docs contained stale SQLite schema names, color tokens, channel/bundle IDs, pricing/vault limits, and duplicated wireframe lines.
 * **Resolution:** Added strict `awk` `>= 80.0%` coverage gate to `.github/workflows/ci.yml` and synchronized all documentation, skills, architecture tables, and wireframes with the shipped codebase.
+
+### AUD-016 — Cold-Start Passive Notification Sync & Toggle/Time Error Rollback
+* **Files:** `lib/core/services/notification_schedule_service.dart`, `lib/state/tidnb_controller.dart`, `android/app/src/main/kotlin/com/vineetbamania/tidnb/MainActivity.kt`, `ios/Runner/AppDelegate.swift`, `test/core/notification_schedule_service_test.dart`, `test/state/tidnb_controller_test.dart`
+* **Issue:** Cold-start `initialize()` did not passively reconcile notification schedules without prompting, whereas `requestPermission` always defaulted to permission-prompting mode; additionally, `toggleDailyCheckIn` and `setCheckInTime` lacked exception rollback.
+* **Resolution:** Added `requestPermissionIfNeeded` to `NotificationScheduleService.syncOsSchedule` (`'requestPermission': false` over `com.tidnb.tidnb/notifications` when `false`). Updated `MainActivity.kt` and `AppDelegate.swift` so passive startup checks skip OS prompts and cancel pending schedules when unauthorized. Updated `TidnbController.initialize()` to defer prompting until onboarding `saveBaseline()` completes and passively reconcile existing users on startup, and added `try/catch` rollback in `toggleDailyCheckIn` and `setCheckInTime`. Verified with unit and controller tests.
+
+### AUD-017 — iOS Share Extension & AppDelegate Modern `UserDefaults` and URL Handoff
+* **Files:** `ios/TidnbShareExtension/ShareViewController.swift`, `ios/Runner/AppDelegate.swift`
+* **Issue:** Both Swift targets called deprecated `defaults.synchronize()`, `ShareViewController.extractString` cast only `item as? String` (dropping `URL`, `NSAttributedString`, and UTF-8 `Data` payloads), and `openURL:` ran `completeExtension()` synchronously before iOS could foreground the host app.
+* **Resolution:** Removed deprecated `synchronize()` calls, added `extractString(from:)` decoding `URL`, `String`, `NSAttributedString`, and UTF-8 `Data`, and updated `openHostApp(_:completion:)` to invoke `openURL:options:completionHandler:` on the responder chain (with `openURL:` + `0.15s` delay fallback) before calling `completeExtension()`.
+
+### AUD-018 — Honest UI Error Feedback & Loading State Recovery
+* **Files:** `lib/presentation/home/home_screen.dart`, `lib/presentation/logging/log_urge_sheet.dart`, `lib/presentation/settings/settings_screen.dart`, `test/app/app_test.dart`, `test/presentation/log_urge_sheet_test.dart`
+* **Issue:** `HomeScreen._handleMarkBought` and `LogUrgeSheet._lockIntoVault` failed silently when repository/controller calls threw non-validation exceptions, and `_RecalibrateBaselineSheetState._submit` did not wrap `onSave` in `try/catch` to reset `_saving`.
+* **Resolution:** Added clear error `SnackBar` messaging in `HomeScreen._handleMarkBought` (distinguishing clock-tamper `StateError` from storage errors) and `LogUrgeSheet._lockIntoVault`, and wrapped `_RecalibrateBaselineSheetState._submit` in `try/catch` to reset `_saving = false` on failure. Verified with widget tests.
+
+### AUD-019 — Strict JSON Backup Schema Version & Numeric/Timestamp Validation
+* **Files:** `lib/data/repositories/tidnb_repository.dart`, `test/data/tidnb_repository_test.dart`
+* **Issue:** `parseJsonBackup` ignored `schema_version` bounds, allowed `resolvedAt < createdAt`, and did not validate `estimatedCostPerUse` or `estimatedMonthlyEmi` as finite and non-negative.
+* **Resolution:** Enforced `1 <= schema_version <= AppMetadata.schemaVersion` when present, rejected urges where `resolvedAt.isBefore(createdAt)`, and required finite non-negative values for optional `estimatedCostPerUse` and `estimatedMonthlyEmi`. Added regression unit tests in `test/data/tidnb_repository_test.dart`.
+
+### AUD-020 — Centralized `AppMetadata` Build, Engine & Schema Constants
+* **Files:** `lib/core/constants/app_metadata.dart`, `lib/presentation/settings/settings_screen.dart`, `lib/presentation/manifesto/manifesto_screen.dart`, `lib/data/repositories/tidnb_repository.dart`
+* **Issue:** Version (`1.0.0`), build number (`1`), engine name, and SQLite schema version (`2`) were hardcoded independently in `SettingsScreen`, `ManifestoScreen`, and `exportJsonBackup`.
+* **Resolution:** Created `AppMetadata` (`lib/core/constants/app_metadata.dart`) as the single source of truth referenced by `SettingsScreen`, `ManifestoScreen`, and `TidnbRepository.exportJsonBackup()`.
+
+### AUD-021 — Brag Card Non-Finite Guard, Android Amber Token Alignment & Signing Path Hardening
+* **Files:** `lib/presentation/brag_card/brag_card_screen.dart`, `android/app/src/main/kotlin/com/vineetbamania/tidnb/TidnbMediumWidgetProvider.kt`, `android/app/build.gradle.kts`, `test/presentation/brag_card_screen_test.dart`
+* **Issue:** `BragCardScreen` passed raw `widget.item.price` without `.isFinite` clamping, `TidnbMediumWidgetProvider` used `#FFB300` instead of the canonical `#FFB000` amber token, and `android/app/build.gradle.kts` resolved `storeFile` strictly relative to `android/app/` (failing when `android/key.properties` specified `tidnb-release-key.jks` relative to `android/`).
+* **Resolution:** Added `_safePrice` (`isFinite ? math.max(0.0, price) : 0.0`) in `BragCardScreen` with a widget test, aligned `TidnbMediumWidgetProvider.kt` to `#FFB000`, and updated `android/app/build.gradle.kts` to check `file(configuredStoreFile)` with `rootProject.file(configuredStoreFile)` fallback (also supporting the `com.vineetbamania.tidnb` Android Play Console package ID).
+
+### AUD-022 — Hardened Local Sanity Script & Strict 80% Coverage Gate
+* **Files:** `scripts/verify_sanity.sh`, `scripts/coverage.sh`
+* **Issue:** `scripts/verify_sanity.sh` ran `flutter analyze` without `--fatal-infos --fatal-warnings`, did not enforce pure-Dart `lib/domain/` or zero postfix `!` in `lib/`, ran tests twice, and `scripts/coverage.sh` lacked `--from-existing` and did not exit non-zero below `80%`.
+* **Resolution:** Updated `scripts/verify_sanity.sh` to enforce `dart format --output=none --set-exit-if-changed .`, `flutter analyze --fatal-infos --fatal-warnings`, pure-Dart `lib/domain/` grep check, AST/regex zero postfix `!` check (preserving `is!` inequality operators), and a single `flutter test --coverage` pass piped into `./scripts/coverage.sh --from-existing` (which exits non-zero if coverage `< 80%` or `0` lines).

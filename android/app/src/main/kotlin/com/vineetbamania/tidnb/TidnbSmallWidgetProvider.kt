@@ -1,4 +1,4 @@
-package com.tidnb.tidnb
+package com.vineetbamania.tidnb
 
 import android.appwidget.AppWidgetManager
 import android.content.Context

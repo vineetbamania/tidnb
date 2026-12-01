@@ -8,7 +8,7 @@
 -dontwarn io.flutter.embedding.**
 
 # TIDNB native entry points, widget providers, receivers & remote views service
--keep class com.tidnb.tidnb.** { *; }
+-keep class com.vineetbamania.tidnb.** { *; }
 
 # Keep @Keep annotated members from Flutter/AndroidX plugins (e.g. Google Play Billing)
 -keep class * {

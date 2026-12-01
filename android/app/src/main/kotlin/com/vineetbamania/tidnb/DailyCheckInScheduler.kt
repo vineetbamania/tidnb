@@ -1,4 +1,4 @@
-package com.tidnb.tidnb
+package com.vineetbamania.tidnb
 
 import android.app.AlarmManager
 import android.app.PendingIntent

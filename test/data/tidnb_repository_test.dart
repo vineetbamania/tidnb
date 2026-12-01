@@ -346,6 +346,18 @@ void main() {
     () async {
       expect(await repo.importJsonBackup('[1,2,3]'), isFalse);
       expect(await repo.importJsonBackup('{"version":"1.0.0"}'), isFalse);
+      expect(
+        await repo.importJsonBackup('{"schema_version":0,"urges":[]}'),
+        isFalse,
+      );
+      expect(
+        await repo.importJsonBackup('{"schema_version":99,"urges":[]}'),
+        isFalse,
+      );
+      expect(
+        await repo.importJsonBackup('{"schema_version":"2","urges":[]}'),
+        isFalse,
+      );
       expect(await repo.importJsonBackup('{"baseline":"bad"}'), isFalse);
       expect(await repo.importJsonBackup('{"urges":"bad"}'), isFalse);
       expect(await repo.importJsonBackup('{"urges":["bad"]}'), isFalse);
@@ -376,6 +388,24 @@ void main() {
       expect(
         await repo.importJsonBackup(
           '{"urges":[{"id":"bad_dates","title":"Phone","price":100,"usage_frequency":"daily","payment_mode":"cashUpi","category":"other","verdict":"legitNeed","status":"active_vault","created_at":"2026-11-05T10:00:00","unlock_at":"2026-11-03T10:00:00"}]}',
+        ),
+        isFalse,
+      );
+      expect(
+        await repo.importJsonBackup(
+          '{"urges":[{"id":"bad_resolved","title":"Phone","price":100,"usage_frequency":"daily","payment_mode":"cashUpi","category":"other","verdict":"legitNeed","status":"killed","created_at":"2026-11-05T10:00:00","unlock_at":"2026-11-07T10:00:00","resolved_at":"2026-11-01T10:00:00"}]}',
+        ),
+        isFalse,
+      );
+      expect(
+        await repo.importJsonBackup(
+          '{"urges":[{"id":"neg_cpu","title":"Phone","price":100,"usage_frequency":"daily","payment_mode":"cashUpi","category":"other","verdict":"legitNeed","status":"active_vault","created_at":"2026-11-01T10:00:00","unlock_at":"2026-11-03T10:00:00","estimated_cost_per_use":-10}]}',
+        ),
+        isFalse,
+      );
+      expect(
+        await repo.importJsonBackup(
+          '{"urges":[{"id":"neg_emi","title":"Phone","price":100,"usage_frequency":"daily","payment_mode":"cashUpi","category":"other","verdict":"legitNeed","status":"active_vault","created_at":"2026-11-01T10:00:00","unlock_at":"2026-11-03T10:00:00","estimated_monthly_emi":-5}]}',
         ),
         isFalse,
       );

@@ -511,6 +511,55 @@ void main() {
         freeHoursPerWeek: 10,
       );
       expect(mockNotif.syncCalls, 1);
+      expect(mockNotif.lastRequestPermissionIfNeeded, isTrue);
+      ctrl.dispose();
+    });
+
+    test('cold-start initialize syncs passively without prompting and reconciles denied OS permission', () async {
+      await mockRepo.saveBaseline(
+        UserBaseline(
+          monthlyTakeHome: 120000,
+          fixedCommitments: 40000,
+          freeHoursPerWeek: 10,
+          updatedAt: DateTime(2026, 6, 1),
+        ),
+      );
+      final deniedNotif = MockNotificationScheduleService(
+        enabled: true,
+        permissionGranted: false,
+      );
+      final ctrl = TidnbController(
+        repository: mockRepo,
+        licensingService: mockLicensing,
+        notificationService: deniedNotif,
+      );
+
+      await ctrl.initialize();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(deniedNotif.lastRequestPermissionIfNeeded, isFalse);
+      expect(ctrl.dailyCheckInEnabled, isFalse);
+      expect(deniedNotif.enabled, isFalse);
+      ctrl.dispose();
+    });
+
+    test('toggleDailyCheckIn and setCheckInTime revert state and return false on service error', () async {
+      final ctrl = TidnbController(
+        repository: mockRepo,
+        licensingService: mockLicensing,
+        notificationService: _ThrowingNotificationScheduleService(),
+      );
+      await ctrl.initialize();
+
+      expect(ctrl.dailyCheckInEnabled, isTrue);
+      final toggled = await ctrl.toggleDailyCheckIn(false);
+      expect(toggled, isFalse);
+      expect(ctrl.dailyCheckInEnabled, isTrue);
+
+      final timeUpdated = await ctrl.setCheckInTime(hour: 19, minute: 15);
+      expect(timeUpdated, isFalse);
+      expect(ctrl.checkInHour, 21);
+      expect(ctrl.checkInMinute, 30);
       ctrl.dispose();
     });
 
@@ -555,6 +604,32 @@ void main() {
       },
     );
   });
+}
+
+class _ThrowingNotificationScheduleService
+    implements NotificationScheduleService {
+  @override
+  Future<NotificationScheduleConfig> loadSchedule() async =>
+      const NotificationScheduleConfig(enabled: true, hour: 21, minute: 30);
+
+  @override
+  Future<bool> saveAndSyncSchedule({
+    required bool enabled,
+    required int hour,
+    required int minute,
+  }) async {
+    throw StateError('Notification storage unavailable');
+  }
+
+  @override
+  Future<bool> syncOsSchedule({
+    required bool enabled,
+    required int hour,
+    required int minute,
+    bool requestPermissionIfNeeded = true,
+  }) async {
+    throw StateError('Notification channel unavailable');
+  }
 }
 
 class _QueuedIncrementHomeWidgetService extends HomeWidgetService {

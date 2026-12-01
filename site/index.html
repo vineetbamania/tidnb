@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TIDNB — Things I Did Not Buy</title>
+  <meta name="description" content="TIDNB is a local-first psychological financial restraint vault that translates impulse buys into life-energy hours and Freedom Days." />
+  <style>
+    :root {
+      --bg: #09090b;
+      --surface: #141418;
+      --border: #27272f;
+      --lime: #ccff00;
+      --text: #f4f4f6;
+      --muted: #a1a1aa;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      line-height: 1.65;
+    }
+
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 36px 20px 72px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 32px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+    }
+
+    .brand {
+      color: var(--lime);
+      font-weight: 800;
+      text-decoration: none;
+    }
+
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      margin-left: 16px;
+    }
+
+    .nav-links a:hover {
+      color: var(--lime);
+    }
+
+    .tag {
+      display: inline-block;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--bg);
+      background: var(--lime);
+      padding: 4px 10px;
+      border-radius: 2px;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      font-size: clamp(2rem, 4vw, 2.75rem);
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+    }
+
+    .lead {
+      font-size: 1.08rem;
+      color: var(--muted);
+      margin: 0 0 26px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 36px;
+    }
+
+    .btn-primary,
+    .btn-secondary {
+      display: inline-block;
+      padding: 12px 18px;
+      border-radius: 2px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      background: var(--lime);
+      color: var(--bg);
+    }
+
+    .btn-secondary {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--lime);
+      color: var(--lime);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 20px;
+      border-radius: 2px;
+    }
+
+    .card h2 {
+      margin: 0 0 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--lime);
+    }
+
+    .card p {
+      margin: 0;
+      font-size: 0.95rem;
+      color: var(--muted);
+    }
+
+    #support {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 24px;
+      border-radius: 2px;
+    }
+
+    #support h2 {
+      margin: 0 0 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13px;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--lime);
+    }
+
+    #support a {
+      color: var(--lime);
+    }
+
+    footer {
+      margin-top: 36px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <nav class="topbar" aria-label="Primary">
+      <a class="brand" href="./index.html">TIDNB // THINGS I DID NOT BUY</a>
+      <div class="nav-links">
+        <a href="./index.html">Overview</a>
+        <a href="#support">Support</a>
+        <a href="./privacy-policy.html">Privacy Policy</a>
+      </div>
+    </nav>
+
+    <div class="tag">100% Offline • Local-First Vault</div>
+    <h1>Stop buying things you didn’t plan to want.</h1>
+    <p class="lead">
+      TIDNB (Things I Did Not Buy) evaluates impulse purchases in real working hours and Freedom Days, locks them inside cooling-off vaults (48h to 45 days), and tracks every rupee you didn’t spend—with zero bank syncs and zero servers.
+    </p>
+
+    <div class="actions">
+      <a class="btn-primary" href="./privacy-policy.html">Read Privacy Policy →</a>
+      <a class="btn-secondary" href="mailto:vineetbamania+tidnb@gmail.com?subject=%5BTIDNB%20Support%5D%20App%20Support">Email Support</a>
+    </div>
+
+    <div class="grid">
+      <article class="card">
+        <h2>01 // Cooling-Off Vaults</h2>
+        <p>Deterministic verdicts (EMI Trap, Dust Collector, Fantasy Self, Legit Need) enforce smart 48-hour to 45-day cooling periods.</p>
+      </article>
+      <article class="card">
+        <h2>02 // Ghost Portfolio</h2>
+        <p>Track unspent principal, avoided monthly EMIs, Freedom Days won, and export offline JSON, CSV, or PDF statements.</p>
+      </article>
+      <article class="card">
+        <h2>03 // Zero-Cloud Privacy</h2>
+        <p>All calculations and SQLite storage stay 100% on your device. No accounts, no ad trackers, and no cloud telemetry.</p>
+      </article>
+    </div>
+
+    <section id="support">
+      <h2>Support &amp; App Inquiries</h2>
+      <p>
+        Need help restoring a Pro Lifetime unlock, importing a JSON backup, or reporting a bug?
+      </p>
+      <p>
+        <strong>Developer:</strong> Vineet Kumar<br />
+        <strong>Support Email:</strong>
+        <a href="mailto:vineetbamania+tidnb@gmail.com?subject=%5BTIDNB%20Support%5D%20">vineetbamania+tidnb@gmail.com</a><br />
+        <strong>Privacy Policy:</strong>
+        <a href="./privacy-policy.html">https://vineetbamania.github.io/tidnb/privacy-policy.html</a>
+      </p>
+      <p style="color: var(--muted); font-size: 0.9rem; margin-bottom: 0;">
+        Tip: You can copy sanitized device/version diagnostics from inside the app under <em>Settings → App Manifesto &amp; 21 Rules</em> when emailing support.
+      </p>
+    </section>
+
+    <footer>
+      <span>TIDNB — THINGS I DID NOT BUY</span>
+      <span><a href="./privacy-policy.html" style="color: var(--muted);">PRIVACY POLICY</a></span>
+    </footer>
+  </main>
+</body>
+</html>

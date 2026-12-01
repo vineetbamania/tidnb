@@ -96,6 +96,7 @@ class TidnbController extends ChangeNotifier {
   bool get isVaultLimitReached => !_isPro && _activeVaults.length >= 5;
 
   Future<bool> toggleDailyCheckIn(bool enabled) async {
+    final previous = _dailyCheckInEnabled;
     _dailyCheckInEnabled = enabled;
     notifyListeners();
     try {
@@ -110,11 +111,16 @@ class TidnbController extends ChangeNotifier {
       }
       return authorized;
     } catch (_) {
-      return true;
+      _dailyCheckInEnabled = previous;
+      notifyListeners();
+      return false;
     }
   }
 
   Future<bool> setCheckInTime({required int hour, required int minute}) async {
+    final previousHour = _checkInHour;
+    final previousMinute = _checkInMinute;
+    final previousEnabled = _dailyCheckInEnabled;
     _checkInHour = hour.clamp(0, 23);
     _checkInMinute = minute.clamp(0, 59);
     notifyListeners();
@@ -130,7 +136,35 @@ class TidnbController extends ChangeNotifier {
       }
       return authorized;
     } catch (_) {
-      return true;
+      _checkInHour = previousHour;
+      _checkInMinute = previousMinute;
+      _dailyCheckInEnabled = previousEnabled;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<void> _syncStartupNotificationSchedule({
+    required bool requestPermission,
+  }) async {
+    try {
+      final authorized = await _notificationService.syncOsSchedule(
+        enabled: _dailyCheckInEnabled,
+        hour: _checkInHour,
+        minute: _checkInMinute,
+        requestPermissionIfNeeded: requestPermission,
+      );
+      if (_dailyCheckInEnabled && !authorized) {
+        _dailyCheckInEnabled = false;
+        await _notificationService.saveAndSyncSchedule(
+          enabled: false,
+          hour: _checkInHour,
+          minute: _checkInMinute,
+        );
+        notifyListeners();
+      }
+    } catch (_) {
+      // Non-fatal startup notification sync error.
     }
   }
 
@@ -152,15 +186,10 @@ class TidnbController extends ChangeNotifier {
     _baseline = await _repository.getBaseline();
     await _refreshData(now: now);
 
-    // Defer OS notification permission/schedule sync until onboarding baseline exists.
+    // Defer OS notification permission/schedule sync until onboarding baseline exists,
+    // and never trigger an unprompted OS permission dialog on passive cold start.
     if (_baseline != null) {
-      _notificationService
-          .syncOsSchedule(
-            enabled: _dailyCheckInEnabled,
-            hour: _checkInHour,
-            minute: _checkInMinute,
-          )
-          .catchError((_) => true);
+      await _syncStartupNotificationSchedule(requestPermission: false);
     }
 
     _licensingService
@@ -216,13 +245,7 @@ class TidnbController extends ChangeNotifier {
     await _repository.saveBaseline(updated);
     _baseline = updated;
     if (wasOnboarding) {
-      _notificationService
-          .syncOsSchedule(
-            enabled: _dailyCheckInEnabled,
-            hour: _checkInHour,
-            minute: _checkInMinute,
-          )
-          .catchError((_) => true);
+      await _syncStartupNotificationSchedule(requestPermission: true);
     }
     await _refreshData();
     notifyListeners();

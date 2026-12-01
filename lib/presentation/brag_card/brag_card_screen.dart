@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
@@ -59,24 +60,27 @@ class _BragCardScreenState extends State<BragCardScreen> {
   BragCardAspectRatio _aspectRatio = BragCardAspectRatio.story9x16;
   bool _isExporting = false;
 
+  double get _safePrice =>
+      widget.item.price.isFinite ? math.max(0.0, widget.item.price) : 0.0;
+
   double get _freedomDays {
     final b = widget.baseline;
     if (b == null || b.dailyWalkAwayRate <= 0) {
-      return widget.item.price / 5000.0;
+      return _safePrice / 5000.0;
     }
-    return widget.item.price / b.dailyWalkAwayRate;
+    return _safePrice / b.dailyWalkAwayRate;
   }
 
   double get _workingHours {
     final b = widget.baseline;
     if (b == null || b.hourlyLifeEnergyRate <= 0) {
-      return widget.item.price / 625.0;
+      return _safePrice / 625.0;
     }
-    return widget.item.price / b.hourlyLifeEnergyRate;
+    return _safePrice / b.hourlyLifeEnergyRate;
   }
 
   String _generateShareText() {
-    final formattedPrice = CurrencyFormatter.formatExact(widget.item.price);
+    final formattedPrice = CurrencyFormatter.formatExact(_safePrice);
     final daysStr = _freedomDays.toStringAsFixed(1);
     final hoursStr = _workingHours.toStringAsFixed(0);
 
@@ -356,6 +360,7 @@ class _BragCardScreenState extends State<BragCardScreen> {
                   key: _cardBoundaryKey,
                   child: _BragCardPreview(
                     item: widget.item,
+                    safePrice: _safePrice,
                     mode: _mode,
                     aspectRatio: _aspectRatio,
                     freedomDays: _freedomDays,
@@ -484,6 +489,7 @@ class _SelectButton extends StatelessWidget {
 class _BragCardPreview extends StatelessWidget {
   const _BragCardPreview({
     required this.item,
+    required this.safePrice,
     required this.mode,
     required this.aspectRatio,
     required this.freedomDays,
@@ -491,6 +497,7 @@ class _BragCardPreview extends StatelessWidget {
   });
 
   final UrgeItem item;
+  final double safePrice;
   final BragCardMode mode;
   final BragCardAspectRatio aspectRatio;
   final double freedomDays;
@@ -586,7 +593,7 @@ class _BragCardPreview extends StatelessWidget {
                   children: [
                     const TextSpan(text: 'I WALKED AWAY FROM A '),
                     TextSpan(
-                      text: '${CurrencyFormatter.formatExact(item.price)} ',
+                      text: '${CurrencyFormatter.formatExact(safePrice)} ',
                       style: const TextStyle(color: TidnbColors.electricLime),
                     ),
                     TextSpan(text: '${item.title.toUpperCase()} TODAY.'),

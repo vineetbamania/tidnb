@@ -168,5 +168,51 @@ void main() {
         );
       },
     );
+
+    testWidgets('shows honest SnackBar feedback if logUrge throws during save', (
+      WidgetTester tester,
+    ) async {
+      tester.view.physicalSize = const Size(800, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final noBaselineCtrl = TidnbController(
+        repository: MockTidnbRepository(),
+        licensingService: MockProLicensingService(),
+        notificationService: MockNotificationScheduleService(),
+        widgetService: const MockHomeWidgetService(),
+      );
+      addTearDown(noBaselineCtrl.dispose);
+      await noBaselineCtrl.initialize();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: LogUrgeSheet(
+              controller: noBaselineCtrl,
+              initialTitle: 'Test Gadget',
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byKey(const Key('urge_price_field')),
+        '25000',
+      );
+      await tester.tap(find.byKey(const Key('submit_urge_button')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          'Free Pilot limit reached (5 active vaults). Unlock Pro to log more.',
+        ),
+        findsOneWidget,
+      );
+    });
   });
 }

@@ -1,4 +1,4 @@
-package com.tidnb.tidnb
+package com.vineetbamania.tidnb
 
 import android.appwidget.AppWidgetManager
 import android.content.Context
@@ -31,7 +31,7 @@ class TidnbMediumWidgetProvider : HomeWidgetProvider() {
                         "● ALL CLEAR"
                     }
                     val detailText = if (isLocked) title else "No active cooling vaults"
-                    val statusColor = Color.parseColor(if (isLocked) "#FFB300" else "#CCFF00")
+                    val statusColor = Color.parseColor(if (isLocked) "#FFB000" else "#CCFF00")
 
                     setTextViewText(R.id.widget_status_label, statusText)
                     setTextColor(R.id.widget_status_label, statusColor)

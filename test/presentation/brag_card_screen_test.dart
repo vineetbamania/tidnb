@@ -448,5 +448,42 @@ void main() {
         findsOneWidget,
       );
     });
+
+    testWidgets('sanitizes non-finite and negative prices cleanly', (
+      WidgetTester tester,
+    ) async {
+      tester.view.physicalSize = const Size(800, 1800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final nanItem = UrgeItem(
+        id: 'nan-urge',
+        title: 'Corrupt Price Item',
+        price: double.nan,
+        usageFrequency: UsageFrequency.rarely,
+        paymentMode: PaymentMode.cashUpi,
+        category: UrgeCategory.other,
+        verdict: VerdictStamp.legitNeed,
+        status: UrgeStatus.killed,
+        createdAt: DateTime(2026, 6, 1),
+        unlockAt: DateTime(2026, 6, 3),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: BragCardScreen(
+            item: nanItem,
+            baseline: TestFixtures.standardBaseline(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('+0.0 DAYS'), findsOneWidget);
+      expect(find.textContaining('NaN'), findsNothing);
+    });
   });
 }

@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:intl/intl.dart';
 import 'package:sqflite/sqflite.dart';
 
+import '../../core/constants/app_metadata.dart';
 import '../../domain/engine/tidnb_engine.dart';
 import '../../domain/models/ghost_portfolio.dart';
 import '../../domain/models/urge_item.dart';
@@ -312,10 +313,10 @@ class TidnbRepository {
     final cleanDays = await getCleanDayKeys();
 
     final data = <String, Object?>{
-      'version': '1.0.0',
-      'schema_version': 2,
+      'version': AppMetadata.version,
+      'schema_version': AppMetadata.schemaVersion,
       'exported_at': DateTime.now().toIso8601String(),
-      'app': 'TIDNB',
+      'app': AppMetadata.appName,
       'baseline': baseline?.toMap(),
       'urges': urges.map((u) => u.toMap()).toList(),
       'clean_days': cleanDays,
@@ -360,6 +361,16 @@ class TidnbRepository {
       final dynamic decoded = jsonDecode(jsonStr);
       if (decoded is! Map<String, dynamic>) return null;
 
+      if (decoded.containsKey('schema_version') &&
+          decoded['schema_version'] != null) {
+        final schemaVersion = decoded['schema_version'];
+        if (schemaVersion is! int ||
+            schemaVersion < 1 ||
+            schemaVersion > AppMetadata.schemaVersion) {
+          return null;
+        }
+      }
+
       final hasKnownKey =
           decoded.containsKey('baseline') ||
           decoded.containsKey('urges') ||
@@ -391,12 +402,20 @@ class TidnbRepository {
         for (final item in urgesData) {
           if (item is! Map<String, dynamic>) return null;
           final urge = UrgeItem.fromMap(item);
+          final resolvedAt = urge.resolvedAt;
+          final costPerUse = urge.estimatedCostPerUse;
+          final monthlyEmi = urge.estimatedMonthlyEmi;
           if (urge.id.trim().isEmpty ||
               !seenIds.add(urge.id) ||
               urge.title.trim().isEmpty ||
               !urge.price.isFinite ||
               urge.price <= 0 ||
               urge.unlockAt.isBefore(urge.createdAt) ||
+              (resolvedAt != null && resolvedAt.isBefore(urge.createdAt)) ||
+              (costPerUse != null &&
+                  (!costPerUse.isFinite || costPerUse < 0)) ||
+              (monthlyEmi != null &&
+                  (!monthlyEmi.isFinite || monthlyEmi < 0)) ||
               urge.cravingsResistedCount < 0 ||
               urge.ignoredCheckins < 0) {
             return null;

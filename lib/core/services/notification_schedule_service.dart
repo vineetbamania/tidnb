@@ -27,6 +27,7 @@ abstract class NotificationScheduleService {
     required bool enabled,
     required int hour,
     required int minute,
+    bool requestPermissionIfNeeded = true,
   });
 }
 
@@ -94,15 +95,18 @@ class LocalNotificationScheduleService implements NotificationScheduleService {
     required bool enabled,
     required int hour,
     required int minute,
+    bool requestPermissionIfNeeded = true,
   }) async {
     try {
       if (enabled) {
+        final args = <String, Object>{
+          'hour': hour.clamp(0, 23),
+          'minute': minute.clamp(0, 59),
+          if (!requestPermissionIfNeeded) 'requestPermission': false,
+        };
         final granted = await _channel.invokeMethod<bool>(
           'scheduleDailyCheckIn',
-          <String, int>{
-            'hour': hour.clamp(0, 23),
-            'minute': minute.clamp(0, 59),
-          },
+          args,
         );
         return granted ?? true;
       } else {
@@ -130,6 +134,7 @@ class MockNotificationScheduleService implements NotificationScheduleService {
   int minute;
   bool permissionGranted;
   int syncCalls = 0;
+  bool? lastRequestPermissionIfNeeded;
 
   @override
   Future<NotificationScheduleConfig> loadSchedule() async {
@@ -152,6 +157,7 @@ class MockNotificationScheduleService implements NotificationScheduleService {
       enabled: enabled,
       hour: this.hour,
       minute: this.minute,
+      requestPermissionIfNeeded: enabled,
     );
     this.enabled = enabled && ok;
     return ok;
@@ -162,8 +168,12 @@ class MockNotificationScheduleService implements NotificationScheduleService {
     required bool enabled,
     required int hour,
     required int minute,
+    bool requestPermissionIfNeeded = true,
   }) async {
     syncCalls++;
+    if (enabled) {
+      lastRequestPermissionIfNeeded = requestPermissionIfNeeded;
+    }
     if (enabled && !permissionGranted) return false;
     return true;
   }

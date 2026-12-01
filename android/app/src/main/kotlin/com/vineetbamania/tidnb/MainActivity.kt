@@ -1,4 +1,4 @@
-package com.tidnb.tidnb
+package com.vineetbamania.tidnb
 
 import android.Manifest
 import android.content.Intent
@@ -66,9 +66,15 @@ class MainActivity : FlutterActivity() {
                 "scheduleDailyCheckIn" -> {
                     val hour = (call.argument<Int>("hour") ?: 21).coerceIn(0, 23)
                     val minute = (call.argument<Int>("minute") ?: 30).coerceIn(0, 59)
+                    val requestPermission = call.argument<Boolean>("requestPermission") ?: true
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                         checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
                     ) {
+                        if (!requestPermission) {
+                            DailyCheckInScheduler.saveAndCancel(this)
+                            result.success(false)
+                            return@setMethodCallHandler
+                        }
                         pendingNotificationResult?.success(false)
                         pendingNotificationResult = result
                         pendingNotificationHour = hour

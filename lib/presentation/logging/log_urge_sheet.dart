@@ -73,9 +73,19 @@ class _LogUrgeSheetState extends State<LogUrgeSheet> {
         _lockedResult = item;
         _saving = false;
       });
-    } catch (_) {
+    } catch (error) {
       if (mounted) {
         setState(() => _saving = false);
+        final message = error is StateError
+            ? 'Free Pilot limit reached (5 active vaults). Unlock Pro to log more.'
+            : 'Could not lock urge into vault. Please check inputs and try again.';
+        ScaffoldMessenger.of(context).clearSnackBars();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(message),
+            backgroundColor: TidnbColors.surfaceElevated,
+          ),
+        );
       }
     }
   }

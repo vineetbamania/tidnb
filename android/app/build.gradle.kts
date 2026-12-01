@@ -20,7 +20,7 @@ val hasReleaseKeystore = keystorePropertiesFile.exists() &&
     !keystoreProperties.getProperty("keyPassword").isNullOrBlank()
 
 android {
-    namespace = "com.tidnb.tidnb"
+    namespace = "com.vineetbamania.tidnb"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -30,7 +30,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.tidnb.tidnb"
+        applicationId = "com.vineetbamania.tidnb"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
@@ -40,7 +40,13 @@ android {
     signingConfigs {
         if (hasReleaseKeystore) {
             create("release") {
-                storeFile = file(keystoreProperties.getProperty("storeFile"))
+                val configuredStoreFile = keystoreProperties.getProperty("storeFile")
+                val appRelativeStoreFile = file(configuredStoreFile)
+                storeFile = if (appRelativeStoreFile.exists()) {
+                    appRelativeStoreFile
+                } else {
+                    rootProject.file(configuredStoreFile)
+                }
                 storePassword = keystoreProperties.getProperty("storePassword")
                 keyAlias = keystoreProperties.getProperty("keyAlias")
                 keyPassword = keystoreProperties.getProperty("keyPassword")

@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../app/theme/tidnb_theme.dart';
+import '../../core/constants/app_metadata.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../domain/models/user_baseline.dart';
 import '../../state/tidnb_controller.dart';
@@ -516,6 +517,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         color: TidnbColors.electricLime,
                       ),
                       onTap: () {
+                        HapticFeedback.lightImpact();
                         Navigator.of(context).push(
                           MaterialPageRoute<void>(
                             builder: (_) => const ManifestoScreen(),
@@ -565,11 +567,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const _SpecRow(label: 'VERSION', value: '1.0.0 (BUILD 1)'),
+                    const _SpecRow(
+                      label: 'VERSION',
+                      value: AppMetadata.versionLabel,
+                    ),
                     const SizedBox(height: 6),
-                    const _SpecRow(label: 'ENGINE', value: 'DETERMINISTIC V1'),
+                    const _SpecRow(
+                      label: 'ENGINE',
+                      value: AppMetadata.engineLabel,
+                    ),
                     const SizedBox(height: 6),
-                    const _SpecRow(label: 'STORAGE', value: 'SQLITE SCHEMA V2'),
+                    const _SpecRow(
+                      label: 'STORAGE',
+                      value: AppMetadata.storageLabel,
+                    ),
                     const SizedBox(height: 12),
                     Text(
                       'TIDNB is a psychological restraint and financial awareness tool. It does not provide certified financial or investment advice.',
@@ -1333,10 +1344,16 @@ class _RecalibrateBaselineSheetState extends State<_RecalibrateBaselineSheet> {
     final commitments = double.parse(_commitmentsController.text.trim());
     final freeHours = double.parse(_freeHoursController.text.trim());
 
-    await widget.onSave(income, commitments, freeHours);
-    if (mounted) {
-      HapticFeedback.mediumImpact();
-      Navigator.of(context).pop();
+    try {
+      await widget.onSave(income, commitments, freeHours);
+      if (mounted) {
+        HapticFeedback.mediumImpact();
+        Navigator.of(context).pop();
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _saving = false);
+      }
     }
   }
 

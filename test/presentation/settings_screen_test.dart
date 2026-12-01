@@ -440,7 +440,7 @@ void main() {
 
         final deniedNotif = MockNotificationScheduleService(
           enabled: true,
-          permissionGranted: false,
+          permissionGranted: true,
         );
         final ctrl = TidnbController(
           repository: mockRepo,
@@ -454,6 +454,8 @@ void main() {
           fixedCommitments: 40000,
           freeHoursPerWeek: 10,
         );
+        // Simulate OS notification permission being revoked after onboarding.
+        deniedNotif.permissionGranted = false;
         addTearDown(ctrl.dispose);
 
         await tester.pumpWidget(

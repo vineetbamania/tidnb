@@ -2,13 +2,29 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tidnb/app/app.dart';
+import 'package:tidnb/core/services/home_widget_service.dart';
 import 'package:tidnb/core/services/notification_schedule_service.dart';
 import 'package:tidnb/core/services/pro_licensing_service.dart';
+import 'package:tidnb/domain/models/urge_item.dart';
+import 'package:tidnb/presentation/home/home_screen.dart';
 import 'package:tidnb/presentation/home/widgets/hero_metric_header.dart';
 import 'package:tidnb/state/tidnb_controller.dart';
 
 import '../helpers/test_fixtures.dart';
 import '../mocks/mock_tidnb_repository.dart';
+
+class _ThrowingResolveRepository extends MockTidnbRepository {
+  _ThrowingResolveRepository({super.mockBaseline});
+
+  @override
+  Future<void> resolveUrge({
+    required String id,
+    required UrgeStatus status,
+    DateTime? resolvedAt,
+  }) async {
+    throw Exception('Disk write failed');
+  }
+}
 
 void main() {
   group('TidnbApp Deep Links & Share Intent Tests', () {
@@ -26,6 +42,7 @@ void main() {
         repository: mockRepo,
         licensingService: MockProLicensingService(),
         notificationService: MockNotificationScheduleService(),
+        widgetService: const MockHomeWidgetService(),
       );
       await controller.initialize();
     });
@@ -238,5 +255,64 @@ void main() {
       );
       expect(find.text('+0.0 Days'), findsOneWidget);
     });
+
+    testWidgets(
+      'HomeScreen shows error SnackBar when markBought fails (AUD-018)',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(800, 1600);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        final baseNow = DateTime(2026, 6, 1, 12);
+        final throwingRepo = _ThrowingResolveRepository(
+          mockBaseline: TestFixtures.standardBaseline(),
+        );
+        await throwingRepo.insertUrge(
+          UrgeItem(
+            id: 'urge_err_1',
+            title: 'Mechanical Keyboard',
+            price: 15000,
+            usageFrequency: UsageFrequency.daily,
+            paymentMode: PaymentMode.cashUpi,
+            category: UrgeCategory.gadgetsElectronics,
+            verdict: VerdictStamp.legitNeed,
+            status: UrgeStatus.activeVault,
+            createdAt: baseNow.subtract(const Duration(days: 5)),
+            unlockAt: baseNow.subtract(const Duration(hours: 2)),
+          ),
+        );
+
+        final ctrl = TidnbController(
+          repository: throwingRepo,
+          licensingService: MockProLicensingService(),
+          notificationService: MockNotificationScheduleService(),
+          widgetService: const MockHomeWidgetService(),
+        );
+        await ctrl.initialize(now: baseNow);
+        addTearDown(ctrl.dispose);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: HomeScreen(controller: ctrl, now: baseNow),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Mechanical Keyboard'));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const Key('bought_anyway_action_button')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        expect(
+          find.text('Unable to mark urge as bought right now.'),
+          findsOneWidget,
+        );
+      },
+    );
   });
 }

@@ -76,4 +76,27 @@ void main() {
     expect(calls.length, 1);
     expect(calls.first.method, 'cancelDailyCheckIn');
   });
+
+  test('syncOsSchedule forwards requestPermission: false during passive startup sync', () async {
+    final prefs = await SharedPreferences.getInstance();
+    final service = LocalNotificationScheduleService(
+      preferences: prefs,
+      channel: channel,
+    );
+
+    await service.syncOsSchedule(
+      enabled: true,
+      hour: 21,
+      minute: 30,
+      requestPermissionIfNeeded: false,
+    );
+
+    expect(calls.length, 1);
+    expect(calls.first.method, 'scheduleDailyCheckIn');
+    expect(calls.first.arguments, {
+      'hour': 21,
+      'minute': 30,
+      'requestPermission': false,
+    });
+  });
 }

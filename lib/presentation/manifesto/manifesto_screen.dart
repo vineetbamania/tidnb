@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/tidnb_theme.dart';
+import '../../core/constants/app_metadata.dart';
 
 /// Surface 8: In-App Manifesto & Rules FAQ Screen.
 /// Documents the core philosophy, the 4 deterministic verdict stamps,
@@ -15,9 +16,9 @@ class ManifestoScreen extends StatelessWidget {
       const ClipboardData(
         text:
             'TIDNB DIAGNOSTICS\n'
-            'App Version: 1.0.0+1\n'
-            'Engine: Deterministic V1\n'
-            'Database Schema: SQLite V2\n'
+            'App Version: ${AppMetadata.fullVersionTag}\n'
+            'Engine: ${AppMetadata.engineTitleCase}\n'
+            'Database Schema: ${AppMetadata.storageTitleCase}\n'
             'Privacy Mode: 100% Offline Local-First\n'
             'Telemetry: Disabled (0 trackers)',
       ),
