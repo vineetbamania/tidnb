@@ -2,7 +2,7 @@
 abstract final class AppMetadata {
   static const String appName = 'TIDNB';
   static const String version = '1.0.0';
-  static const int buildNumber = 2;
+  static const int buildNumber = 3;
   static const String versionLabel = '$version (BUILD $buildNumber)';
   static const String fullVersionTag = '$version+$buildNumber';
   static const String engineLabel = 'DETERMINISTIC V1';

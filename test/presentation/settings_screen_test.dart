@@ -85,7 +85,7 @@ void main() {
 
       // Section 6: System Specs
       expect(find.text('06 // SYSTEM SPECIFICATIONS'), findsOneWidget);
-      expect(find.text('1.0.0 (BUILD 2)'), findsOneWidget);
+      expect(find.text('1.0.0 (BUILD 3)'), findsOneWidget);
       expect(find.text('SQLITE SCHEMA V2'), findsOneWidget);
     });
 
